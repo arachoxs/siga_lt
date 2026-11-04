@@ -1,8 +1,8 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { loginAction } from './actions'
-import * as serverClient from '@/lib/server'
+import { loginAction } from './auth.actions'
+import * as serverClient from '@/lib/supabase/server'
 
-vi.mock('@/lib/server', () => ({
+vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(),
 }))
 
@@ -37,5 +37,20 @@ describe('loginAction', () => {
       email: 'admin@example.com',
       password: 'wrongpassword',
     })
+  })
+
+  it('valida campos requeridos antes de intentar autenticar', async () => {
+    const formData = new FormData()
+    formData.append('email', 'correo-no-valido')
+    formData.append('password', '')
+
+    const result = await loginAction(formData)
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.fieldErrors).toBeDefined()
+      expect(result.fieldErrors?.email).toBeDefined()
+      expect(result.fieldErrors?.password).toBeDefined()
+    }
   })
 })
