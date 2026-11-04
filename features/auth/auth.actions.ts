@@ -6,8 +6,6 @@ import { createClient } from '@/lib/supabase/server'
 import { loginSchema } from './auth.schemas'
 import { authService } from './auth.service'
 
-export { loginSchema } from './auth.schemas'
-
 export const loginAction = createAction({
   schema: loginSchema,
   handler: async ({ input }) => {
