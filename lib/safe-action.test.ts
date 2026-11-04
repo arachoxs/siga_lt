@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { z } from 'zod'
-import { createAction, DomainError } from './safe-action'
+import { createAction } from './safe-action'
+import { DomainError } from './errors'
 
 describe('createAction pipeline', () => {
   it('retorna error de validación cuando los datos no cumplen con el schema', async () => {

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { DomainError } from '@/lib/errors'
 
 export type FieldErrors = Record<string, string[]>
 
@@ -6,14 +7,6 @@ export type FieldErrors = Record<string, string[]>
 export type ActionResponse<T = void> =
   | { success: true; data?: T; message?: string }
   | { success: false; error: string; fieldErrors?: FieldErrors }
-
-// Error de dominio/negocio: expone su mensaje directamente al cliente
-export class DomainError extends Error {
-  constructor(message: string, public readonly code?: string) {
-    super(message)
-    this.name = 'DomainError'
-  }
-}
 
 // Wrapper de orden superior para crear Server Actions declarativas y seguras
 export function createAction<TSchema extends z.ZodTypeAny | undefined, TOutput>(options: {
