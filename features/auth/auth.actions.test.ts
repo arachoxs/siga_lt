@@ -1,9 +1,18 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { loginAction } from './auth.actions'
 import * as serverClient from '@/lib/supabase/server'
+import { redirect } from 'next/navigation'
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(),
+}))
+
+vi.mock('next/navigation', () => ({
+  redirect: vi.fn((url: string) => {
+    const error = new Error('NEXT_REDIRECT')
+    ;(error as any).digest = `NEXT_REDIRECT;replace;${url};307;`
+    throw error
+  }),
 }))
 
 describe('loginAction', () => {
@@ -52,5 +61,30 @@ describe('loginAction', () => {
       expect(result.fieldErrors?.email).toBeDefined()
       expect(result.fieldErrors?.password).toBeDefined()
     }
+  })
+
+  it('autentica credenciales válidas y redirige al espacio principal', async () => {
+    const mockSignInWithPassword = vi.fn().mockResolvedValue({
+      data: { user: { id: 'admin-1' }, session: {} },
+      error: null,
+    })
+
+    vi.mocked(serverClient.createClient).mockResolvedValue({
+      auth: {
+        signInWithPassword: mockSignInWithPassword,
+      },
+    } as any)
+
+    const formData = new FormData()
+    formData.append('email', 'superadmin@siga.edu.co')
+    formData.append('password', 'ValidPassword123!')
+
+    await expect(loginAction(formData)).rejects.toThrow('NEXT_REDIRECT')
+
+    expect(mockSignInWithPassword).toHaveBeenCalledWith({
+      email: 'superadmin@siga.edu.co',
+      password: 'ValidPassword123!',
+    })
+    expect(redirect).toHaveBeenCalledWith('/')
   })
 })
