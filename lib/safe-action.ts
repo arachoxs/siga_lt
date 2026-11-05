@@ -8,6 +8,17 @@ export type ActionResponse<T = void> =
   | { success: true; data?: T; message?: string }
   | { success: false; error: string; fieldErrors?: FieldErrors }
 
+// Helper privado para identificar redirecciones internas de Next.js sin depender de APIs experimentales
+function isRedirectError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'digest' in error &&
+    typeof (error as { digest?: unknown }).digest === 'string' &&
+    (error as { digest: string }).digest.startsWith('NEXT_REDIRECT')
+  )
+}
+
 // Wrapper de orden superior para crear Server Actions declarativas y seguras
 export function createAction<TSchema extends z.ZodTypeAny | undefined, TOutput>(options: {
   schema?: TSchema
@@ -16,7 +27,7 @@ export function createAction<TSchema extends z.ZodTypeAny | undefined, TOutput>(
   return async (rawInput?: unknown): Promise<ActionResponse<TOutput>> => {
     try {
       // 1. Normalización y validación de entrada con Zod
-      let input: any = undefined
+      let input = undefined as (TSchema extends z.ZodTypeAny ? z.infer<TSchema> : undefined)
       if (options.schema) {
         const raw = rawInput instanceof FormData ? Object.fromEntries(rawInput.entries()) : (rawInput ?? {})
         const parsed = options.schema.safeParse(raw)
@@ -27,15 +38,15 @@ export function createAction<TSchema extends z.ZodTypeAny | undefined, TOutput>(
             fieldErrors: parsed.error.flatten().fieldErrors,
           }
         }
-        input = parsed.data
+        input = parsed.data as (TSchema extends z.ZodTypeAny ? z.infer<TSchema> : undefined)
       }
 
       // 2. Ejecución del caso de uso de negocio (RLS gobierna la seguridad en DB)
       const data = await options.handler({ input })
       return { success: true, data }
-    } catch (error: any) {
+    } catch (error: unknown) {
       // Relanzar errores de redirección de Next.js (no son fallos)
-      if (typeof error === 'object' && error?.digest?.startsWith('NEXT_REDIRECT')) throw error
+      if (isRedirectError(error)) throw error
       // Exponer mensajes controlados de negocio
       if (error instanceof DomainError) return { success: false, error: error.message }
       // Ocultar excepciones técnicas no controladas

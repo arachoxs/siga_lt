@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Verificación de Calidad (CI)
+    runs-on: ubuntu-latest
+
+    env:
+      NEXT_PUBLIC_SUPABASE_URL: https://dummy.supabase.co
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: dummy-anon-key
+
+    steps:
+      - name: 1. Descargar código
+        uses: actions/checkout@v4
+
+      - name: 2. Preparar pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: 3. Configurar Node.js con caché de pnpm
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: 4. Instalar dependencias exactas
+        run: pnpm install --frozen-lockfile
+
+      - name: 5. Análisis de código (ESLint)
+        run: pnpm lint
+
+      - name: 6. Verificación de tipos (TypeScript)
+        run: pnpm typecheck
+
+      - name: 7. Pruebas BDD y unitarias (Vitest)
+        run: pnpm test
+
+      - name: 8. Compilación de producción (Next.js Build)
+        run: pnpm build

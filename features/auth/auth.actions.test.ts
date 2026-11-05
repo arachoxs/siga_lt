@@ -9,8 +9,9 @@ vi.mock('@/lib/supabase/server', () => ({
 
 vi.mock('next/navigation', () => ({
   redirect: vi.fn((url: string) => {
-    const error = new Error('NEXT_REDIRECT')
-    ;(error as any).digest = `NEXT_REDIRECT;replace;${url};307;`
+    const error = Object.assign(new Error('NEXT_REDIRECT'), {
+      digest: `NEXT_REDIRECT;replace;${url};307;`,
+    })
     throw error
   }),
 }))
@@ -30,7 +31,7 @@ describe('loginAction', () => {
       auth: {
         signInWithPassword: mockSignInWithPassword,
       },
-    } as any)
+    } as unknown as Awaited<ReturnType<typeof serverClient.createClient>>)
 
     const formData = new FormData()
     formData.append('email', 'admin@example.com')
@@ -73,7 +74,7 @@ describe('loginAction', () => {
       auth: {
         signInWithPassword: mockSignInWithPassword,
       },
-    } as any)
+    } as unknown as Awaited<ReturnType<typeof serverClient.createClient>>)
 
     const formData = new FormData()
     formData.append('email', 'superadmin@siga.edu.co')

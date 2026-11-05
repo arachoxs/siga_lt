@@ -62,8 +62,9 @@ describe('createAction pipeline', () => {
   })
 
   it('relanza errores de redirección de Next.js', async () => {
-    const redirectError = new Error('NEXT_REDIRECT')
-    ;(redirectError as any).digest = 'NEXT_REDIRECT;replace;/admin;307;'
+    const redirectError = Object.assign(new Error('NEXT_REDIRECT'), {
+      digest: 'NEXT_REDIRECT;replace;/admin;307;',
+    })
 
     const action = createAction({
       handler: async () => {
