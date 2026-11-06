@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { generateRouteManifestContent, findRouteFiles } from './routes.generator.mts'
+import { generateRouteManifestContent, findRouteFiles } from './routes.generator'
 
 describe('routes.generator', () => {
   it('genera el contenido TypeScript correcto importando desde @/lib/routes', () => {

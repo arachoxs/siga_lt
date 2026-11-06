@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
 import { type User } from '@supabase/supabase-js'
-import { middleware } from './middleware'
+import { proxy } from './proxy'
 import { updateSession } from '@/lib/supabase/middleware'
 import { accessService } from '@/features/access/access.service'
 
@@ -15,7 +15,7 @@ vi.mock('@/features/access/access.service', () => ({
   },
 }))
 
-describe('middleware (root orchestrator)', () => {
+describe('proxy (root orchestrator)', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
@@ -35,7 +35,7 @@ describe('middleware (root orchestrator)', () => {
     vi.mocked(accessService.evaluateRequest).mockReturnValue({ action: 'allow' })
 
     const request = new NextRequest(new URL('http://localhost:3000/'))
-    const result = await middleware(request)
+    const result = await proxy(request)
 
     expect(accessService.evaluateRequest).toHaveBeenCalledWith({
       pathname: '/',
@@ -62,7 +62,7 @@ describe('middleware (root orchestrator)', () => {
     })
 
     const request = new NextRequest(new URL('http://localhost:3000/panel?filtro=activos'))
-    const result = await middleware(request)
+    const result = await proxy(request)
 
     expect(accessService.evaluateRequest).toHaveBeenCalledWith({
       pathname: '/panel',
@@ -92,7 +92,7 @@ describe('middleware (root orchestrator)', () => {
     })
 
     const request = new NextRequest(new URL('http://localhost:3000/panel'))
-    const result = await middleware(request)
+    const result = await proxy(request)
 
     expect(result.headers.get('x-middleware-rewrite')).toBe('http://localhost:3000/panel-admin')
     expect(result.cookies.get('session-token')?.value).toBe('admin-token')

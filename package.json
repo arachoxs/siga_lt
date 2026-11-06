@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "codegen:routes": "node --experimental-strip-types lib/routes/routes.generator.mts",
+    "codegen:routes": "node --no-warnings --experimental-strip-types lib/routes/routes.generator.ts",
     "predev": "pnpm codegen:routes",
     "prebuild": "pnpm codegen:routes",
     "dev": "next dev",
