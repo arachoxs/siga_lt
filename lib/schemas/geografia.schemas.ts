@@ -5,7 +5,7 @@ import colombiaData from '@/lib/data/colombia-municipios.json'
 // Catálogo de países
 export const PAISES_VALIDOS = paisesData as readonly string[]
 export const paisEnum = z.enum(PAISES_VALIDOS as [string, ...string[]], {
-  errorMap: () => ({ message: 'País no válido' }),
+  message: 'País no válido',
 })
 
 // Catálogo de departamentos y municipios (para uso en UI/filtros de selector)
