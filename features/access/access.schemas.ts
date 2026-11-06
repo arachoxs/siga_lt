@@ -14,26 +14,36 @@ export type AccessDecision =
   | { action: 'redirect'; destination: string }
   | { action: 'rewrite'; destination: string }
 
-// 1. Rutas públicas universales: accesibles por cualquiera (anónimo o con sesión) sin redirigir
-export const PUBLIC_ROUTES = ['/']
+export type RouteType = 'public' | 'guest-only' | 'private'
 
-// 2. Rutas solo para invitados: si el usuario ya está autenticado, se le redirige a la raíz
-export const GUEST_ONLY_ROUTES = ['/login']
-
-// 3. Mapeo declarativo de reescrituras internas por ruta y rol
-export const ROUTE_REWRITES: Record<string, Partial<Record<RolUsuario, string>>> = {
-  '/panel': {
-    SUPERADMINISTRADOR: '/panel-admin',
-    ADMINISTRATIVO: '/panel-admin',
-    EDUCADOR: '/panel-educador',
-    ESTUDIANTE: '/panel-estudiante',
-  },
-  '/panel/personal': {
-    SUPERADMINISTRADOR: '/panel-admin/personal',
-  },
+export interface RoutePolicy {
+  type: RouteType
+  roles?: RolUsuario[]
+  rewrites?: Partial<Record<RolUsuario, string>>
 }
 
-// 4. Mapeo declarativo de roles autorizados por ruta protegida
-export const ROUTE_PERMISSIONS: Record<string, RolUsuario[]> = {
-  '/panel/personal': ['SUPERADMINISTRADOR'],
+// Mapa declarativo unificado de políticas de enrutamiento
+export const ROUTE_POLICIES: Record<string, RoutePolicy> = {
+  '/': {
+    type: 'public',
+  },
+  '/login': {
+    type: 'guest-only',
+  },
+  '/panel': {
+    type: 'private',
+    rewrites: {
+      SUPERADMINISTRADOR: '/panel-admin',
+      ADMINISTRATIVO: '/panel-admin',
+      EDUCADOR: '/panel-educador',
+      ESTUDIANTE: '/panel-estudiante',
+    },
+  },
+  '/panel/personal': {
+    type: 'private',
+    roles: ['SUPERADMINISTRADOR'],
+    rewrites: {
+      SUPERADMINISTRADOR: '/panel-admin/personal',
+    },
+  },
 }
