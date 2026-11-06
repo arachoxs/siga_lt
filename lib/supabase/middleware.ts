@@ -1,13 +1,32 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
+import { type User } from '@supabase/supabase-js'
 
-export async function updateSession(request: NextRequest) {
+export interface SessionContext {
+  user: User | null
+  response: NextResponse
+}
+
+/**
+ * Adaptador de infraestructura para Supabase SSR en el Middleware de Next.js.
+ *
+ * Responsabilidad única:
+ * - Crear el cliente Supabase por petición (sin estado global para entornos Fluid/Edge).
+ * - Refrescar el token JWT y sincronizar las cookies de sesión en `supabaseResponse`.
+ * - Retornar el usuario autenticado y la respuesta con las cookies listas.
+ *
+ * NOTA CRÍTICA DE ARQUITECTURA:
+ * 1. No colocar este cliente en variables globales: causaría fugas de estado entre usuarios.
+ * 2. `supabase.auth.getUser()` es indispensable en cada petición: es el disparador que
+ *    activa el callback `setAll` cuando el token expira, evitando cierres de sesión inesperados.
+ * 3. Cualquier respuesta generada en el orquestador (`middleware.ts`), sea `redirect` o
+ *    `rewrite`, DEBE copiar las cookies acumuladas en `supabaseResponse` antes de enviarse.
+ */
+export async function updateSession(request: NextRequest): Promise<SessionContext> {
   let supabaseResponse = NextResponse.next({
     request,
   })
 
-  // With Fluid compute, don't put this client in a global environment
-  // variable. Always create a new one on each request.
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
@@ -29,41 +48,13 @@ export async function updateSession(request: NextRequest) {
     }
   )
 
-  // Do not run code between createServerClient and
-  // supabase.auth.getClaims(). A simple mistake could make it very hard to debug
-  // issues with users being randomly logged out.
+  // Dispara la validación y renovación del token contra Supabase Auth
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
 
-  // IMPORTANT: If you remove getClaims() and you use server-side rendering
-  // with the Supabase client, your users may be randomly logged out.
-  const { data } = await supabase.auth.getClaims()
-  const user = data?.claims
-
-  if (
-    !user &&
-    !request.nextUrl.pathname.startsWith('/login') &&
-    !request.nextUrl.pathname.startsWith('/auth') &&
-    // the OAuth consent route sends unauthenticated visitors to the login page
-    // itself, so that it can preserve the authorization in the `next` parameter
-    request.nextUrl.pathname !== '/oauth/consent'
-  ) {
-    // no user, potentially respond by redirecting the user to the login page
-    const url = request.nextUrl.clone()
-    url.pathname = '/auth/login'
-    return NextResponse.redirect(url)
+  return {
+    user,
+    response: supabaseResponse,
   }
-
-  // IMPORTANT: You *must* return the supabaseResponse object as it is.
-  // If you're creating a new response object with NextResponse.next() make sure to:
-  // 1. Pass the request in it, like so:
-  //    const myNewResponse = NextResponse.next({ request })
-  // 2. Copy over the cookies, like so:
-  //    myNewResponse.cookies.setAll(supabaseResponse.cookies.getAll())
-  // 3. Change the myNewResponse object to fit your needs, but avoid changing
-  //    the cookies!
-  // 4. Finally:
-  //    return myNewResponse
-  // If this is not done, you may be causing the browser and server to go out
-  // of sync and terminate the user's session prematurely!
-
-  return supabaseResponse
 }
