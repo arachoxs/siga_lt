@@ -8,7 +8,7 @@ import { accessService } from '@/features/access/access.service'
  * 2. Consulta la decisión al motor puro de acceso (pasando rol crudo sin aserciones).
  * 3. Despacha la respuesta (allow, redirect, rewrite) preservando las cookies de sesión.
  */
-export async function middleware(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { user, response: supabaseResponse } = await updateSession(request)
 
   const role = user?.app_metadata?.rol ?? null
