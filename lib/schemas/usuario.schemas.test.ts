@@ -93,7 +93,6 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
   })
 
   it('rechaza numero_documento vacío, mayor a 30 caracteres o con caracteres no permitidos', () => {
-    // Caso 1: Vacío
     const vacio = perfilBaseSchema.safeParse({
       ...perfilValido,
       numero_documento: '',
@@ -103,17 +102,15 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
       expect(vacio.error.flatten().fieldErrors.numero_documento).toBeDefined()
     }
 
-    // Caso 2: Mayor a 30 caracteres (VARCHAR(30))
     const muyLargo = perfilBaseSchema.safeParse({
       ...perfilValido,
-      numero_documento: '1234567890123456789012345678901', // 31 caracteres
+      numero_documento: '1234567890123456789012345678901',
     })
     expect(muyLargo.success).toBe(false)
     if (!muyLargo.success) {
       expect(muyLargo.error.flatten().fieldErrors.numero_documento).toBeDefined()
     }
 
-    // Caso 3: Caracteres no permitidos (símbolos/inyección)
     const conSimbolos = perfilBaseSchema.safeParse({
       ...perfilValido,
       numero_documento: '1000<script>',
@@ -121,6 +118,48 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
     expect(conSimbolos.success).toBe(false)
     if (!conSimbolos.success) {
       expect(conSimbolos.error.flatten().fieldErrors.numero_documento).toBeDefined()
+    }
+  })
+
+  it('rechaza nombre o apellidos vacíos o mayores a 100 caracteres', () => {
+    // Nombre vacío
+    const nombreVacio = perfilBaseSchema.safeParse({
+      ...perfilValido,
+      nombre: '   ',
+    })
+    expect(nombreVacio.success).toBe(false)
+    if (!nombreVacio.success) {
+      expect(nombreVacio.error.flatten().fieldErrors.nombre).toBeDefined()
+    }
+
+    // Nombre mayor a 100 caracteres (VARCHAR(100))
+    const nombreLargo = perfilBaseSchema.safeParse({
+      ...perfilValido,
+      nombre: 'A'.repeat(101),
+    })
+    expect(nombreLargo.success).toBe(false)
+    if (!nombreLargo.success) {
+      expect(nombreLargo.error.flatten().fieldErrors.nombre).toBeDefined()
+    }
+
+    // Apellidos vacíos
+    const apellidosVacios = perfilBaseSchema.safeParse({
+      ...perfilValido,
+      apellidos: '',
+    })
+    expect(apellidosVacios.success).toBe(false)
+    if (!apellidosVacios.success) {
+      expect(apellidosVacios.error.flatten().fieldErrors.apellidos).toBeDefined()
+    }
+
+    // Apellidos mayores a 100 caracteres (VARCHAR(100))
+    const apellidosLargos = perfilBaseSchema.safeParse({
+      ...perfilValido,
+      apellidos: 'B'.repeat(101),
+    })
+    expect(apellidosLargos.success).toBe(false)
+    if (!apellidosLargos.success) {
+      expect(apellidosLargos.error.flatten().fieldErrors.apellidos).toBeDefined()
     }
   })
 })
