@@ -24,8 +24,16 @@ export const perfilBaseSchema = z
       .min(1, 'El número de documento es requerido')
       .max(30, 'El número de documento no puede exceder 30 caracteres')
       .regex(/^[a-zA-Z0-9-]+$/, 'El número de documento contiene caracteres no permitidos'),
-    nombre: z.string(),
-    apellidos: z.string(),
+    nombre: z
+      .string()
+      .trim()
+      .min(1, 'El nombre es requerido')
+      .max(100, 'El nombre no puede exceder 100 caracteres'),
+    apellidos: z
+      .string()
+      .trim()
+      .min(1, 'Los apellidos son requeridos')
+      .max(100, 'Los apellidos no pueden exceder 100 caracteres'),
     fecha_nacimiento: z.string(),
     genero: generoEnum,
     pais_origen: paisEnum,
