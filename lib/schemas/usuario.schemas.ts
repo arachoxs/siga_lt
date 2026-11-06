@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { paisEnum, MUNICIPIOS_COLOMBIA } from './geografia.schemas'
+import { paisSchema, municipioColombiaSchema } from './geografia.schemas'
 
 export const tipoDocumentoEnum = z.enum(
   ['CC', 'TI', 'CE', 'PASAPORTE', 'PEP', 'PPT', 'RC', 'OTRO'],
@@ -19,29 +19,28 @@ export const perfilBaseSchema = z
   .object({
     tipo_documento: tipoDocumentoEnum,
     numero_documento: z
-      .string()
+      .string({ required_error: 'El número de documento es requerido' })
       .trim()
       .min(1, 'El número de documento es requerido')
       .max(30, 'El número de documento no puede exceder 30 caracteres')
       .regex(/^[a-zA-Z0-9-]+$/, 'El número de documento contiene caracteres no permitidos'),
     nombre: z
-      .string()
+      .string({ required_error: 'El nombre es requerido' })
       .trim()
       .min(1, 'El nombre es requerido')
       .max(100, 'El nombre no puede exceder 100 caracteres'),
     apellidos: z
-      .string()
+      .string({ required_error: 'Los apellidos son requeridos' })
       .trim()
       .min(1, 'Los apellidos son requeridos')
       .max(100, 'Los apellidos no pueden exceder 100 caracteres'),
     fecha_nacimiento: z
-      .string()
+      .string({ required_error: 'La fecha de nacimiento es requerida' })
       .trim()
       .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener formato AAAA-MM-DD')
       .refine((val) => {
         const [year, month, day] = val.split('-').map(Number)
         const date = new Date(year, month - 1, day)
-        // Validar existencia real en calendario (ej: evitar 31 de febrero)
         const esFechaReal =
           date.getFullYear() === year &&
           date.getMonth() === month - 1 &&
@@ -49,16 +48,16 @@ export const perfilBaseSchema = z
         return esFechaReal && date < new Date()
       }, 'La fecha de nacimiento debe ser válida y encontrarse en el pasado'),
     genero: generoEnum,
-    pais_origen: paisEnum,
+    pais_origen: paisSchema,
     ciudad_origen: z.string().optional().nullable(),
   })
   .superRefine((data, ctx) => {
     if (data.pais_origen === 'Colombia') {
-      const ciudad = data.ciudad_origen ? data.ciudad_origen.trim() : ''
-      if (!ciudad || !MUNICIPIOS_COLOMBIA.includes(ciudad)) {
+      const parsed = municipioColombiaSchema.safeParse(data.ciudad_origen)
+      if (!parsed.success) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          message: 'Ciudad o municipio no válido para Colombia',
+          message: parsed.error.issues[0]?.message ?? 'Ciudad o municipio no válido para Colombia',
           path: ['ciudad_origen'],
         })
       }
