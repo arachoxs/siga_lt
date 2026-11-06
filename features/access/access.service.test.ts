@@ -13,4 +13,17 @@ describe('accessService.evaluateRequest', () => {
       action: 'allow',
     })
   })
+
+  it('redirige a / si un usuario ya autenticado intenta acceder a /login', () => {
+    const decision = accessService.evaluateRequest({
+      pathname: '/login',
+      isAuthenticated: true,
+      role: 'SUPERADMINISTRADOR',
+    })
+
+    expect(decision).toEqual({
+      action: 'redirect',
+      destination: '/',
+    })
+  })
 })
