@@ -41,4 +41,16 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
       expect(result.error.flatten().fieldErrors.genero).toBeDefined()
     }
   })
+
+  it('rechaza pais_origen que no existe en el catálogo de países', () => {
+    const result = perfilBaseSchema.safeParse({
+      ...perfilValido,
+      pais_origen: 'PaisInventado999',
+    })
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.flatten().fieldErrors.pais_origen).toBeDefined()
+    }
+  })
 })
