@@ -20,10 +20,15 @@ export const PUBLIC_ROUTES = ['/']
 // 2. Rutas solo para invitados: si el usuario ya está autenticado, se le redirige a la raíz
 export const GUEST_ONLY_ROUTES = ['/login']
 
-// 3. Mapeo declarativo de reescritura interna para el acceso a /panel
-export const PANEL_REWRITES: Record<RolUsuario, string> = {
-  SUPERADMINISTRADOR: '/panel-admin',
-  ADMINISTRATIVO: '/panel-admin',
-  EDUCADOR: '/panel-educador',
-  ESTUDIANTE: '/panel-estudiante',
+// 3. Mapeo declarativo de reescrituras internas por ruta y rol
+export const ROUTE_REWRITES: Record<string, Partial<Record<RolUsuario, string>>> = {
+  '/panel': {
+    SUPERADMINISTRADOR: '/panel-admin',
+    ADMINISTRATIVO: '/panel-admin',
+    EDUCADOR: '/panel-educador',
+    ESTUDIANTE: '/panel-estudiante',
+  },
+  '/panel/personal': {
+    SUPERADMINISTRADOR: '/panel-admin/personal',
+  },
 }

@@ -3,7 +3,7 @@ import {
   AccessDecision,
   PUBLIC_ROUTES,
   GUEST_ONLY_ROUTES,
-  PANEL_REWRITES,
+  ROUTE_REWRITES,
 } from './access.schemas'
 
 // Servicio puro de evaluación de acceso: cero dependencias de Next.js y Supabase
@@ -26,9 +26,10 @@ export const accessService = {
       return { action: 'redirect', destination: '/login' }
     }
 
-    // 4. Reescritura declarativa de /panel según el rol
-    if (req.pathname === '/panel' && req.role && PANEL_REWRITES[req.role]) {
-      return { action: 'rewrite', destination: PANEL_REWRITES[req.role] }
+    // 4. Reescritura declarativa según la ruta y el rol
+    const rewriteDestination = req.role ? ROUTE_REWRITES[req.pathname]?.[req.role] : undefined
+    if (rewriteDestination) {
+      return { action: 'rewrite', destination: rewriteDestination }
     }
 
     return { action: 'allow' }
