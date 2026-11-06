@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { paisEnum } from './geografia.schemas'
+import { paisEnum, MUNICIPIOS_COLOMBIA } from './geografia.schemas'
 
 export const tipoDocumentoEnum = z.enum(
   ['CC', 'TI', 'CE', 'PASAPORTE', 'PEP', 'PPT', 'RC', 'OTRO'],
@@ -15,13 +15,26 @@ export const generoEnum = z.enum(['MASCULINO', 'FEMENINO', 'OTRO'], {
 export type TipoDocumento = z.infer<typeof tipoDocumentoEnum>
 export type Genero = z.infer<typeof generoEnum>
 
-export const perfilBaseSchema = z.object({
-  tipo_documento: tipoDocumentoEnum,
-  numero_documento: z.string(),
-  nombre: z.string(),
-  apellidos: z.string(),
-  fecha_nacimiento: z.string(),
-  genero: generoEnum,
-  pais_origen: paisEnum,
-  ciudad_origen: z.string().optional().nullable(),
-})
+export const perfilBaseSchema = z
+  .object({
+    tipo_documento: tipoDocumentoEnum,
+    numero_documento: z.string(),
+    nombre: z.string(),
+    apellidos: z.string(),
+    fecha_nacimiento: z.string(),
+    genero: generoEnum,
+    pais_origen: paisEnum,
+    ciudad_origen: z.string().optional().nullable(),
+  })
+  .superRefine((data, ctx) => {
+    if (data.pais_origen === 'Colombia') {
+      const ciudad = data.ciudad_origen ? data.ciudad_origen.trim() : ''
+      if (!ciudad || !MUNICIPIOS_COLOMBIA.includes(ciudad)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'Ciudad o municipio no válido para Colombia',
+          path: ['ciudad_origen'],
+        })
+      }
+    }
+  })
