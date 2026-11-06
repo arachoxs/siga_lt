@@ -1,0 +1,20 @@
+import { describe, it, expect } from 'vitest'
+import { perfilBaseSchema } from './usuario.schemas'
+
+describe('usuario.schemas (perfilBaseSchema)', () => {
+  it('valida un perfil de usuario con datos correctos', () => {
+    const perfilValido = {
+      tipo_documento: 'CC',
+      numero_documento: '1000000001',
+      nombre: 'Carlos',
+      apellidos: 'Gómez',
+      fecha_nacimiento: '1995-04-12',
+      genero: 'MASCULINO',
+      pais_origen: 'Colombia',
+      ciudad_origen: 'Pereira',
+    }
+
+    const result = perfilBaseSchema.safeParse(perfilValido)
+    expect(result.success).toBe(true)
+  })
+})
