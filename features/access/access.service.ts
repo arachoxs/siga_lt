@@ -25,6 +25,14 @@ export const accessService = {
       return { action: 'redirect', destination: '/login' }
     }
 
+    // 4. Reescritura de /panel para Staff (Superadministrador y Administrativo)
+    if (
+      req.pathname === '/panel' &&
+      (req.role === 'SUPERADMINISTRADOR' || req.role === 'ADMINISTRATIVO')
+    ) {
+      return { action: 'rewrite', destination: '/panel-admin' }
+    }
+
     return { action: 'allow' }
   },
 }
