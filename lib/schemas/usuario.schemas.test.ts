@@ -75,7 +75,6 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
   })
 
   it('permite ciudad_origen ausente o nula cuando pais_origen es extranjero', () => {
-    // Caso 1: ciudad_origen como null
     const extranjeroConNull = perfilBaseSchema.safeParse({
       ...perfilValido,
       tipo_documento: 'CE',
@@ -84,7 +83,6 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
     })
     expect(extranjeroConNull.success).toBe(true)
 
-    // Caso 2: ciudad_origen omitida (undefined)
     const { ciudad_origen, ...sinPropiedadCiudad } = perfilValido
     const extranjeroSinPropiedad = perfilBaseSchema.safeParse({
       ...sinPropiedadCiudad,
@@ -92,5 +90,37 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
       pais_origen: 'Francia',
     })
     expect(extranjeroSinPropiedad.success).toBe(true)
+  })
+
+  it('rechaza numero_documento vacío, mayor a 30 caracteres o con caracteres no permitidos', () => {
+    // Caso 1: Vacío
+    const vacio = perfilBaseSchema.safeParse({
+      ...perfilValido,
+      numero_documento: '',
+    })
+    expect(vacio.success).toBe(false)
+    if (!vacio.success) {
+      expect(vacio.error.flatten().fieldErrors.numero_documento).toBeDefined()
+    }
+
+    // Caso 2: Mayor a 30 caracteres (VARCHAR(30))
+    const muyLargo = perfilBaseSchema.safeParse({
+      ...perfilValido,
+      numero_documento: '1234567890123456789012345678901', // 31 caracteres
+    })
+    expect(muyLargo.success).toBe(false)
+    if (!muyLargo.success) {
+      expect(muyLargo.error.flatten().fieldErrors.numero_documento).toBeDefined()
+    }
+
+    // Caso 3: Caracteres no permitidos (símbolos/inyección)
+    const conSimbolos = perfilBaseSchema.safeParse({
+      ...perfilValido,
+      numero_documento: '1000<script>',
+    })
+    expect(conSimbolos.success).toBe(false)
+    if (!conSimbolos.success) {
+      expect(conSimbolos.error.flatten().fieldErrors.numero_documento).toBeDefined()
+    }
   })
 })
