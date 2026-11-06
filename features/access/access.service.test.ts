@@ -26,4 +26,28 @@ describe('accessService.evaluateRequest', () => {
       destination: '/',
     })
   })
+
+  it('redirige a /login si un usuario no autenticado intenta acceder a /panel o sus subrutas', () => {
+    const decisionPanel = accessService.evaluateRequest({
+      pathname: '/panel',
+      isAuthenticated: false,
+      role: null,
+    })
+
+    expect(decisionPanel).toEqual({
+      action: 'redirect',
+      destination: '/login',
+    })
+
+    const decisionSubruta = accessService.evaluateRequest({
+      pathname: '/panel/personal',
+      isAuthenticated: false,
+      role: null,
+    })
+
+    expect(decisionSubruta).toEqual({
+      action: 'redirect',
+      destination: '/login',
+    })
+  })
 })
