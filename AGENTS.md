@@ -73,3 +73,5 @@ Las operaciones de backend se organizan bajo `features/` separando responsabilid
 ## 6. Pruebas y Metodología (TDD)
 - **Un archivo de pruebas por slice:** `<modulo>.actions.test.ts` / `<modulo>.service.test.ts` valida el comportamiento público de la unidad al nivel más alto práctico.
 - **Ciclo TDD:** Test en rojo comprobado → Código mínimo → Test en verde comprobado.
+- **Principio de Caja Negra:** Los tests solo interactúan a través de la interfaz pública (inputs/outputs observables). Prohibido acoplar tests a detalles o estructuras internas (Sets, variables privadas, algoritmos). Si la implementación interna cambia sin alterar el contrato público, el test no debe romperse.
+- **Valores esperados independientes:** El valor esperado proviene de la especificación o criterio de aceptación, nunca calculado con la misma lógica del código bajo prueba.
