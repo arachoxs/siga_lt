@@ -11,6 +11,7 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
     genero: 'MASCULINO',
     pais_origen: 'Colombia',
     ciudad_origen: 'Pereira',
+    email: 'carlos.gomez@siga.edu.co',
   }
 
   it('valida un perfil de usuario con datos correctos', () => {
@@ -160,7 +161,6 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
   })
 
   it('rechaza fecha_nacimiento con formato no AAAA-MM-DD o con fecha futura', () => {
-    // Formato no AAAA-MM-DD
     const formatoInvalido = perfilBaseSchema.safeParse({
       ...perfilValido,
       fecha_nacimiento: '12/04/1995',
@@ -170,7 +170,6 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
       expect(formatoInvalido.error.flatten().fieldErrors.fecha_nacimiento).toBeDefined()
     }
 
-    // Fecha inexistente en el calendario
     const fechaInexistente = perfilBaseSchema.safeParse({
       ...perfilValido,
       fecha_nacimiento: '1995-02-31',
@@ -180,7 +179,6 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
       expect(fechaInexistente.error.flatten().fieldErrors.fecha_nacimiento).toBeDefined()
     }
 
-    // Fecha en el futuro
     const fechaFutura = perfilBaseSchema.safeParse({
       ...perfilValido,
       fecha_nacimiento: '2099-01-01',
@@ -188,6 +186,38 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
     expect(fechaFutura.success).toBe(false)
     if (!fechaFutura.success) {
       expect(fechaFutura.error.flatten().fieldErrors.fecha_nacimiento).toBeDefined()
+    }
+  })
+
+  it('rechaza correo electrónico vacío, con formato no válido o mayor a 255 caracteres', () => {
+    // Vacío
+    const vacio = perfilBaseSchema.safeParse({
+      ...perfilValido,
+      email: '',
+    })
+    expect(vacio.success).toBe(false)
+    if (!vacio.success) {
+      expect(vacio.error.flatten().fieldErrors.email).toBeDefined()
+    }
+
+    // Formato inválido
+    const formatoInvalido = perfilBaseSchema.safeParse({
+      ...perfilValido,
+      email: 'correo-invalido-sin-arroba',
+    })
+    expect(formatoInvalido.success).toBe(false)
+    if (!formatoInvalido.success) {
+      expect(formatoInvalido.error.flatten().fieldErrors.email).toBeDefined()
+    }
+
+    // Excede 255 caracteres
+    const muyLargo = perfilBaseSchema.safeParse({
+      ...perfilValido,
+      email: `${'a'.repeat(250)}@siga.edu.co`,
+    })
+    expect(muyLargo.success).toBe(false)
+    if (!muyLargo.success) {
+      expect(muyLargo.error.flatten().fieldErrors.email).toBeDefined()
     }
   })
 })
