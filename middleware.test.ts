@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { NextRequest, NextResponse } from 'next/server'
+import { type User } from '@supabase/supabase-js'
 import { middleware } from './middleware'
 import { updateSession } from '@/lib/supabase/middleware'
 import { accessService } from '@/features/access/access.service'
@@ -27,7 +28,7 @@ describe('middleware (root orchestrator)', () => {
       user: {
         id: 'user-123',
         app_metadata: { rol: 'SUPERADMINISTRADOR' },
-      } as any,
+      } as unknown as User,
       response: fakeResponse,
     })
 
@@ -81,7 +82,7 @@ describe('middleware (root orchestrator)', () => {
       user: {
         id: 'admin-1',
         app_metadata: { rol: 'SUPERADMINISTRADOR' },
-      } as any,
+      } as unknown as User,
       response: fakeResponse,
     })
 
@@ -97,3 +98,4 @@ describe('middleware (root orchestrator)', () => {
     expect(result.cookies.get('session-token')?.value).toBe('admin-token')
   })
 })
+
