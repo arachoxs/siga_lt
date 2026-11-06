@@ -114,4 +114,17 @@ describe('accessService.evaluateRequest', () => {
       destination: '/panel-estudiante',
     })
   })
+
+  it('reescribe /panel/personal hacia /panel-admin/personal para rol SUPERADMINISTRADOR', () => {
+    const decision = accessService.evaluateRequest({
+      pathname: '/panel/personal',
+      isAuthenticated: true,
+      role: 'SUPERADMINISTRADOR',
+    })
+
+    expect(decision).toEqual({
+      action: 'rewrite',
+      destination: '/panel-admin/personal',
+    })
+  })
 })
