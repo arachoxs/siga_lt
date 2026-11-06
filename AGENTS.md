@@ -37,6 +37,8 @@ Las operaciones de backend se organizan bajo `features/` separando responsabilid
 - **`<modulo>.schemas.ts`:**
   - Schemas Zod y tipos TypeScript inferidos (`z.infer`).
   - Isomórfico (usable en cliente y servidor).
+- **`<modulo>.routes.ts`:**
+  - Políticas de acceso locales (`RoutePolicy`) exclusivas de la feature.
 - **`<modulo>.service.ts`:**
   - Casos de uso y reglas de negocio puras.
   - Recibe el cliente de Supabase inyectado como parámetro (o agnóstico de dependencias web).
@@ -51,8 +53,9 @@ Las operaciones de backend se organizan bajo `features/` separando responsabilid
 ---
 
 ## 4. Control de Acceso y Middleware
+- **`lib/routes/`**: Generador en build time (`routes.generator.ts`). Escanea `features/**/*.routes.ts` y genera `routes.generated.ts` unificando `ROUTE_POLICIES`.
 - **`features/access/`**: Lógica de enrutamiento pura y desacoplada de Next.js.
-  - `access.schemas.ts`: `RolUsuario`, `AccessRequest`, `AccessDecision` (`allow`, `redirect`, `rewrite`), tabla declarativa `ROUTE_POLICIES` y guardia `esRolUsuario`. Default Deny en rutas privadas.
+  - `access.schemas.ts`: `RolUsuario`, `AccessRequest`, `AccessDecision` (`allow`, `redirect`, `rewrite`), guardia `esRolUsuario` y re-export de `ROUTE_POLICIES`. Default Deny en rutas privadas.
   - `access.service.ts`: `evaluateRequest(req)` función pura sin dependencias web/DB.
 - **`middleware.ts` (raíz)**: Orquestador Next.js. Conecta Supabase con `accessService`, propaga cookies refrescadas, limpia `searchParams` en `redirect` y los preserva en `rewrite`.
 - **`lib/supabase/middleware.ts`**: Adaptador exclusivo de infraestructura. Refresca sesión con `supabase.auth.getUser()`, gestiona cookies y retorna `{ user, response }`. Cero lógica de negocio.
