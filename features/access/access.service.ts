@@ -2,6 +2,7 @@ import {
   AccessRequest,
   AccessDecision,
   ROUTE_POLICIES,
+  esRolUsuario,
 } from './access.schemas'
 
 // Servicio puro de evaluación de acceso: cero dependencias de Next.js y Supabase
@@ -26,13 +27,15 @@ export const accessService = {
       return { action: 'redirect', destination: '/login' }
     }
 
+    const rolValido = esRolUsuario(req.role) ? req.role : null
+
     // 4. Verificar permisos específicos por rol en rutas restringidas
-    if (policy?.roles && (!req.role || !policy.roles.includes(req.role))) {
+    if (policy?.roles && (!rolValido || !policy.roles.includes(rolValido))) {
       return { action: 'redirect', destination: '/panel' }
     }
 
     // 5. Reescritura declarativa según la ruta y el rol
-    const rewriteDestination = req.role ? policy?.rewrites?.[req.role] : undefined
+    const rewriteDestination = rolValido ? policy?.rewrites?.[rolValido] : undefined
     if (rewriteDestination) {
       return { action: 'rewrite', destination: rewriteDestination }
     }

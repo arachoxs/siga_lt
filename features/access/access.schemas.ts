@@ -1,11 +1,22 @@
 // Tipos y contratos del subsistema de control de acceso y despacho de rutas
 export type RolUsuario = 'SUPERADMINISTRADOR' | 'ADMINISTRATIVO' | 'EDUCADOR' | 'ESTUDIANTE'
 
+export const ROLES_VALIDOS: readonly RolUsuario[] = [
+  'SUPERADMINISTRADOR',
+  'ADMINISTRATIVO',
+  'EDUCADOR',
+  'ESTUDIANTE',
+]
+
+export function esRolUsuario(rol: unknown): rol is RolUsuario {
+  return typeof rol === 'string' && ROLES_VALIDOS.includes(rol as RolUsuario)
+}
+
 // Representa la intención de acceso extraída de la petición web en el middleware
 export interface AccessRequest {
   pathname: string
   isAuthenticated: boolean
-  role?: RolUsuario | null
+  role?: string | null
 }
 
 // Instrucción de enrutamiento devuelta por la evaluación pura
