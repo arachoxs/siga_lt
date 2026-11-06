@@ -18,7 +18,12 @@ export type Genero = z.infer<typeof generoEnum>
 export const perfilBaseSchema = z
   .object({
     tipo_documento: tipoDocumentoEnum,
-    numero_documento: z.string(),
+    numero_documento: z
+      .string()
+      .trim()
+      .min(1, 'El número de documento es requerido')
+      .max(30, 'El número de documento no puede exceder 30 caracteres')
+      .regex(/^[a-zA-Z0-9-]+$/, 'El número de documento contiene caracteres no permitidos'),
     nombre: z.string(),
     apellidos: z.string(),
     fecha_nacimiento: z.string(),
