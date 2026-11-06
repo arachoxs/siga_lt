@@ -39,7 +39,7 @@ Las operaciones de backend se organizan bajo `features/` separando responsabilid
   - Isomórfico (usable en cliente y servidor).
 - **`<modulo>.service.ts`:**
   - Casos de uso y reglas de negocio puras.
-  - Recibe el cliente de Supabase inyectado como parámetro.
+  - Recibe el cliente de Supabase inyectado como parámetro (o agnóstico de dependencias web).
   - Cero dependencias de Next.js (`cookies`, `FormData`, `redirect`).
   - Lanza `DomainError` ante fallos de autenticación o reglas de negocio.
 - **`<modulo>.actions.ts`:**
@@ -50,13 +50,28 @@ Las operaciones de backend se organizan bajo `features/` separando responsabilid
 
 ---
 
-## 4. Clientes de Supabase (`lib/supabase/`)
+## 4. Control de Acceso y Enrutamiento (`features/access/`)
+- Desacopla la lógica de autorización de rutas del middleware de Next.js.
+- **`access.schemas.ts`:**
+  - `RolUsuario`: Roles soportados por el sistema.
+  - `AccessRequest`: Contrato que modela la solicitud (`pathname`, `isAuthenticated`, `role`).
+  - `AccessDecision`: Instrucción de salida discriminada (`allow`, `redirect`, `rewrite`).
+  - `PUBLIC_ROUTES`: Whitelist de rutas universales abiertas a todo el mundo (anónimos o autenticados, ej. `/`).
+  - `GUEST_ONLY_ROUTES`: Rutas exclusivas para invitados sin sesión (ej. `/login`); si ya hay sesión redirigen a `/`.
+  - Rutas privadas: Protegidas por defecto bajo política Default Deny si no hay autenticación.
+- **`access.service.ts`:**
+  - Función pura `evaluateRequest(req)` que retorna la `AccessDecision`.
+  - Desacoplada al 100% de Next.js, HTTP y Supabase para pruebas unitarias instantáneas.
+
+---
+
+## 5. Clientes de Supabase (`lib/supabase/`)
 - `client.ts`: Cliente para el navegador (`createBrowserClient`).
 - `server.ts`: Cliente de servidor con gestión de cookies (`createServerClient`).
 - `middleware.ts`: Manejo y actualización de sesión HTTP.
 
 ---
 
-## 5. Pruebas y Metodología (TDD)
-- **Un archivo de pruebas por slice:** `<modulo>.actions.test.ts` valida el flujo completo (validación Zod + invocación del servicio + error mapping + redirección).
+## 6. Pruebas y Metodología (TDD)
+- **Un archivo de pruebas por slice:** `<modulo>.actions.test.ts` / `<modulo>.service.test.ts` valida el comportamiento público de la unidad al nivel más alto práctico.
 - **Ciclo TDD:** Test en rojo comprobado → Código mínimo → Test en verde comprobado.
