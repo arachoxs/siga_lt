@@ -29,4 +29,16 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
       expect(result.error.flatten().fieldErrors.tipo_documento).toBeDefined()
     }
   })
+
+  it('rechaza genero no perteneciente al enum permitido', () => {
+    const result = perfilBaseSchema.safeParse({
+      ...perfilValido,
+      genero: 'GENERO_NO_VALIDO',
+    })
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error.flatten().fieldErrors.genero).toBeDefined()
+    }
+  })
 })
