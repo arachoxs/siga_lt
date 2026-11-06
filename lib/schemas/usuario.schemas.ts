@@ -15,6 +15,13 @@ export const generoEnum = z.enum(['MASCULINO', 'FEMENINO', 'OTRO'], {
 export type TipoDocumento = z.infer<typeof tipoDocumentoEnum>
 export type Genero = z.infer<typeof generoEnum>
 
+export const emailSchema = z
+  .string({ required_error: 'El correo electrónico es requerido' })
+  .trim()
+  .min(1, 'El correo electrónico es requerido')
+  .max(255, 'El correo electrónico no puede exceder 255 caracteres')
+  .email('Ingrese un correo electrónico válido')
+
 export const perfilBaseSchema = z
   .object({
     tipo_documento: tipoDocumentoEnum,
@@ -50,6 +57,7 @@ export const perfilBaseSchema = z
     genero: generoEnum,
     pais_origen: paisSchema,
     ciudad_origen: z.string().optional().nullable(),
+    email: emailSchema,
   })
   .superRefine((data, ctx) => {
     if (data.pais_origen === 'Colombia') {
