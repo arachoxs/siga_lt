@@ -55,7 +55,6 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
   })
 
   it('exige ciudad_origen válida de Colombia cuando pais_origen es Colombia', () => {
-    // Caso 1: ciudad_origen vacía o no provista
     const sinCiudad = perfilBaseSchema.safeParse({
       ...perfilValido,
       ciudad_origen: '',
@@ -65,7 +64,6 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
       expect(sinCiudad.error.flatten().fieldErrors.ciudad_origen).toBeDefined()
     }
 
-    // Caso 2: ciudad_origen que no existe en el catálogo de municipios de Colombia
     const ciudadInvalida = perfilBaseSchema.safeParse({
       ...perfilValido,
       ciudad_origen: 'CiudadQueNoExisteEnColombia',
@@ -74,5 +72,25 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
     if (!ciudadInvalida.success) {
       expect(ciudadInvalida.error.flatten().fieldErrors.ciudad_origen).toBeDefined()
     }
+  })
+
+  it('permite ciudad_origen ausente o nula cuando pais_origen es extranjero', () => {
+    // Caso 1: ciudad_origen como null
+    const extranjeroConNull = perfilBaseSchema.safeParse({
+      ...perfilValido,
+      tipo_documento: 'CE',
+      pais_origen: 'España',
+      ciudad_origen: null,
+    })
+    expect(extranjeroConNull.success).toBe(true)
+
+    // Caso 2: ciudad_origen omitida (undefined)
+    const { ciudad_origen, ...sinPropiedadCiudad } = perfilValido
+    const extranjeroSinPropiedad = perfilBaseSchema.safeParse({
+      ...sinPropiedadCiudad,
+      tipo_documento: 'PASAPORTE',
+      pais_origen: 'Francia',
+    })
+    expect(extranjeroSinPropiedad.success).toBe(true)
   })
 })
