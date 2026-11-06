@@ -1,6 +1,7 @@
 # Guía de Arquitectura y Decisiones Técnicas (SIGA-LT)
 
 Documento de referencia sobre los estándares y decisiones técnicas implementadas actualmente en el código base.
+Para el contexto general del negocio, alcance, roles, reglas y límites del proyecto, consultar [docs/contexto_de_sistema_siga_lt.md](docs/contexto_de_sistema_siga_lt.md).
 
 ---
 
