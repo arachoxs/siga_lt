@@ -33,28 +33,5 @@ export interface RoutePolicy {
   rewrites?: Partial<Record<RolUsuario, string>>
 }
 
-// Mapa declarativo unificado de políticas de enrutamiento
-export const ROUTE_POLICIES: Record<string, RoutePolicy> = {
-  '/': {
-    type: 'public',
-  },
-  '/login': {
-    type: 'guest-only',
-  },
-  '/panel': {
-    type: 'private',
-    rewrites: {
-      SUPERADMINISTRADOR: '/panel-admin',
-      ADMINISTRATIVO: '/panel-admin',
-      EDUCADOR: '/panel-educador',
-      ESTUDIANTE: '/panel-estudiante',
-    },
-  },
-  '/panel/personal': {
-    type: 'private',
-    roles: ['SUPERADMINISTRADOR'],
-    rewrites: {
-      SUPERADMINISTRADOR: '/panel-admin/personal',
-    },
-  },
-}
+// Mapa declarativo unificado de políticas de enrutamiento (compilado automáticamente en lib/routes)
+export { ROUTE_POLICIES } from '@/lib/routes/routes.generated'
