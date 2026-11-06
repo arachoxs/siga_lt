@@ -90,4 +90,28 @@ describe('accessService.evaluateRequest', () => {
       destination: '/panel-admin',
     })
   })
+
+  it('reescribe /panel hacia /panel-educador para EDUCADOR y hacia /panel-estudiante para ESTUDIANTE', () => {
+    const educador = accessService.evaluateRequest({
+      pathname: '/panel',
+      isAuthenticated: true,
+      role: 'EDUCADOR',
+    })
+
+    expect(educador).toEqual({
+      action: 'rewrite',
+      destination: '/panel-educador',
+    })
+
+    const estudiante = accessService.evaluateRequest({
+      pathname: '/panel',
+      isAuthenticated: true,
+      role: 'ESTUDIANTE',
+    })
+
+    expect(estudiante).toEqual({
+      action: 'rewrite',
+      destination: '/panel-estudiante',
+    })
+  })
 })
