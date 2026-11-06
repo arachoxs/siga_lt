@@ -60,7 +60,7 @@ describe('middleware (root orchestrator)', () => {
       destination: '/login',
     })
 
-    const request = new NextRequest(new URL('http://localhost:3000/panel'))
+    const request = new NextRequest(new URL('http://localhost:3000/panel?filtro=activos'))
     const result = await middleware(request)
 
     expect(accessService.evaluateRequest).toHaveBeenCalledWith({
