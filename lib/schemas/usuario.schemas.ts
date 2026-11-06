@@ -34,7 +34,20 @@ export const perfilBaseSchema = z
       .trim()
       .min(1, 'Los apellidos son requeridos')
       .max(100, 'Los apellidos no pueden exceder 100 caracteres'),
-    fecha_nacimiento: z.string(),
+    fecha_nacimiento: z
+      .string()
+      .trim()
+      .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha debe tener formato AAAA-MM-DD')
+      .refine((val) => {
+        const [year, month, day] = val.split('-').map(Number)
+        const date = new Date(year, month - 1, day)
+        // Validar existencia real en calendario (ej: evitar 31 de febrero)
+        const esFechaReal =
+          date.getFullYear() === year &&
+          date.getMonth() === month - 1 &&
+          date.getDate() === day
+        return esFechaReal && date < new Date()
+      }, 'La fecha de nacimiento debe ser válida y encontrarse en el pasado'),
     genero: generoEnum,
     pais_origen: paisEnum,
     ciudad_origen: z.string().optional().nullable(),
