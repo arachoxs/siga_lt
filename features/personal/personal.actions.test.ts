@@ -6,6 +6,99 @@ vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(),
 }))
 
+/**
+ * Representa una fila completa y realista de la tabla public.usuario en PostgreSQL.
+ */
+interface UsuarioFilaBD {
+  id_usuario: string
+  nombre_de_usuario: string
+  tipo_documento: string
+  numero_documento: string
+  nombre: string
+  apellidos: string
+  fecha_nacimiento: string
+  genero: string
+  pais_origen: string
+  ciudad_origen: string | null
+  activo: boolean
+  fecha_aceptacion_datos: string
+}
+
+/**
+ * Factory para generar filas de usuario completas con valores válidos por defecto.
+ */
+function crearUsuarioFicticio(override: Partial<UsuarioFilaBD> = {}): UsuarioFilaBD {
+  return {
+    id_usuario: 'b3c4d5e6-7890-4abc-def1-234567890abc',
+    nombre_de_usuario: 'usuario.existente',
+    tipo_documento: 'CC',
+    numero_documento: '1000000001',
+    nombre: 'Carlos',
+    apellidos: 'Gómez',
+    fecha_nacimiento: '1995-04-12',
+    genero: 'MASCULINO',
+    pais_origen: 'Colombia',
+    ciudad_origen: 'Pereira',
+    activo: true,
+    fecha_aceptacion_datos: new Date().toISOString(),
+    ...override,
+  }
+}
+
+/**
+ * Simulador de Supabase que opera sobre registros realistas en memoria.
+ */
+function mockSupabase(estadoInicial: {
+  usuarios?: UsuarioFilaBD[]
+  authEmails?: string[]
+} = {}) {
+  const usuarios = estadoInicial.usuarios ?? []
+  const authEmails = new Set(estadoInicial.authEmails ?? [])
+
+  const supabaseMock = {
+    from: vi.fn((table: string) => ({
+      select: vi.fn(() => ({
+        eq: vi.fn((field: string, value: unknown) => ({
+          maybeSingle: vi.fn(async () => {
+            if (table === 'usuario') {
+              const row = usuarios.find((u) => u[field as keyof UsuarioFilaBD] === value)
+              return { data: row ?? null, error: null }
+            }
+            return { data: null, error: null }
+          }),
+        })),
+      })),
+    })),
+    auth: {
+      admin: {
+        inviteUserByEmail: vi.fn(async (email: string) => {
+          if (authEmails.has(email)) {
+            return {
+              data: { user: null },
+              error: { message: 'A user with this email address has already been registered' },
+            }
+          }
+          return {
+            data: {
+              user: {
+                id: 'e7f8a9b0-1234-4cde-8901-abcdef123456',
+                email,
+              },
+            },
+            error: null,
+          }
+        }),
+      },
+    },
+  }
+
+  vi.mocked(serverClient.createClient).mockResolvedValue(
+    supabaseMock as unknown as Awaited<ReturnType<typeof serverClient.createClient>>
+  )
+
+  return supabaseMock
+}
+
 describe('personal.actions (registerPersonalAction)', () => {
   const datosValidos = {
     tipo_documento: 'CC',
@@ -47,26 +140,28 @@ describe('personal.actions (registerPersonalAction)', () => {
   })
 
   it('rechaza la vinculación cuando el número de documento ya existe', async () => {
-    // Simula que la consulta a la tabla 'usuario' encuentra un registro con ese mismo número de documento
-    const mockMaybeSingle = vi.fn().mockResolvedValue({
-      data: { numero_documento: '1000000001' },
-      error: null,
+    mockSupabase({
+      usuarios: [crearUsuarioFicticio({ numero_documento: datosValidos.numero_documento })],
     })
-    const mockEq = vi.fn().mockReturnValue({ maybeSingle: mockMaybeSingle })
-    const mockSelect = vi.fn().mockReturnValue({ eq: mockEq })
-    const mockFrom = vi.fn().mockReturnValue({ select: mockSelect })
-
-    vi.mocked(serverClient.createClient).mockResolvedValue({
-      from: mockFrom,
-    } as unknown as Awaited<ReturnType<typeof serverClient.createClient>>)
 
     const result = await registerPersonalAction(datosValidos)
 
-    expect(mockFrom).toHaveBeenCalledWith('usuario')
-    expect(mockEq).toHaveBeenCalledWith('numero_documento', '1000000001')
     expect(result).toEqual({
       success: false,
       error: 'El número de documento ya se encuentra registrado.',
+    })
+  })
+
+  it('rechaza la vinculación cuando el correo electrónico ya existe', async () => {
+    mockSupabase({
+      authEmails: [datosValidos.email],
+    })
+
+    const result = await registerPersonalAction(datosValidos)
+
+    expect(result).toEqual({
+      success: false,
+      error: 'El correo electrónico ya se encuentra registrado.',
     })
   })
 })
