@@ -6,9 +6,6 @@ vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(),
 }))
 
-/**
- * Representa una fila completa y realista de la tabla public.usuario en PostgreSQL.
- */
 interface UsuarioFilaBD {
   id_usuario: string
   nombre_de_usuario: string
@@ -24,9 +21,6 @@ interface UsuarioFilaBD {
   fecha_aceptacion_datos: string
 }
 
-/**
- * Factory para generar filas de usuario completas con valores válidos por defecto.
- */
 function crearUsuarioFicticio(override: Partial<UsuarioFilaBD> = {}): UsuarioFilaBD {
   return {
     id_usuario: 'b3c4d5e6-7890-4abc-def1-234567890abc',
@@ -45,9 +39,6 @@ function crearUsuarioFicticio(override: Partial<UsuarioFilaBD> = {}): UsuarioFil
   }
 }
 
-/**
- * Simulador de Supabase que opera sobre registros realistas en memoria.
- */
 function mockSupabase(estadoInicial: {
   usuarios?: UsuarioFilaBD[]
   authEmails?: string[]
@@ -87,6 +78,10 @@ function mockSupabase(estadoInicial: {
             },
             error: null,
           }
+        }),
+        updateUserById: vi.fn().mockResolvedValue({
+          data: { user: {} },
+          error: null,
         }),
       },
     },
