@@ -3,6 +3,7 @@ import {
   AccessDecision,
   PUBLIC_ROUTES,
   GUEST_ONLY_ROUTES,
+  PANEL_REWRITES,
 } from './access.schemas'
 
 // Servicio puro de evaluación de acceso: cero dependencias de Next.js y Supabase
@@ -25,12 +26,9 @@ export const accessService = {
       return { action: 'redirect', destination: '/login' }
     }
 
-    // 4. Reescritura de /panel para Staff (Superadministrador y Administrativo)
-    if (
-      req.pathname === '/panel' &&
-      (req.role === 'SUPERADMINISTRADOR' || req.role === 'ADMINISTRATIVO')
-    ) {
-      return { action: 'rewrite', destination: '/panel-admin' }
+    // 4. Reescritura declarativa de /panel según el rol
+    if (req.pathname === '/panel' && req.role && PANEL_REWRITES[req.role]) {
+      return { action: 'rewrite', destination: PANEL_REWRITES[req.role] }
     }
 
     return { action: 'allow' }

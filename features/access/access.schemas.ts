@@ -17,5 +17,13 @@ export type AccessDecision =
 // 1. Rutas públicas universales: accesibles por cualquiera (anónimo o con sesión) sin redirigir
 export const PUBLIC_ROUTES = ['/']
 
-// 2. Rutas solo para invitados: si el usuario ya está autenticado, se le redirige
+// 2. Rutas solo para invitados: si el usuario ya está autenticado, se le redirige a la raíz
 export const GUEST_ONLY_ROUTES = ['/login']
+
+// 3. Mapeo declarativo de reescritura interna para el acceso a /panel
+export const PANEL_REWRITES: Record<RolUsuario, string> = {
+  SUPERADMINISTRADOR: '/panel-admin',
+  ADMINISTRATIVO: '/panel-admin',
+  EDUCADOR: '/panel-educador',
+  ESTUDIANTE: '/panel-estudiante',
+}
