@@ -122,7 +122,6 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
   })
 
   it('rechaza nombre o apellidos vacíos o mayores a 100 caracteres', () => {
-    // Nombre vacío
     const nombreVacio = perfilBaseSchema.safeParse({
       ...perfilValido,
       nombre: '   ',
@@ -132,7 +131,6 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
       expect(nombreVacio.error.flatten().fieldErrors.nombre).toBeDefined()
     }
 
-    // Nombre mayor a 100 caracteres (VARCHAR(100))
     const nombreLargo = perfilBaseSchema.safeParse({
       ...perfilValido,
       nombre: 'A'.repeat(101),
@@ -142,7 +140,6 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
       expect(nombreLargo.error.flatten().fieldErrors.nombre).toBeDefined()
     }
 
-    // Apellidos vacíos
     const apellidosVacios = perfilBaseSchema.safeParse({
       ...perfilValido,
       apellidos: '',
@@ -152,7 +149,6 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
       expect(apellidosVacios.error.flatten().fieldErrors.apellidos).toBeDefined()
     }
 
-    // Apellidos mayores a 100 caracteres (VARCHAR(100))
     const apellidosLargos = perfilBaseSchema.safeParse({
       ...perfilValido,
       apellidos: 'B'.repeat(101),
@@ -160,6 +156,38 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
     expect(apellidosLargos.success).toBe(false)
     if (!apellidosLargos.success) {
       expect(apellidosLargos.error.flatten().fieldErrors.apellidos).toBeDefined()
+    }
+  })
+
+  it('rechaza fecha_nacimiento con formato no AAAA-MM-DD o con fecha futura', () => {
+    // Formato no AAAA-MM-DD
+    const formatoInvalido = perfilBaseSchema.safeParse({
+      ...perfilValido,
+      fecha_nacimiento: '12/04/1995',
+    })
+    expect(formatoInvalido.success).toBe(false)
+    if (!formatoInvalido.success) {
+      expect(formatoInvalido.error.flatten().fieldErrors.fecha_nacimiento).toBeDefined()
+    }
+
+    // Fecha inexistente en el calendario
+    const fechaInexistente = perfilBaseSchema.safeParse({
+      ...perfilValido,
+      fecha_nacimiento: '1995-02-31',
+    })
+    expect(fechaInexistente.success).toBe(false)
+    if (!fechaInexistente.success) {
+      expect(fechaInexistente.error.flatten().fieldErrors.fecha_nacimiento).toBeDefined()
+    }
+
+    // Fecha en el futuro
+    const fechaFutura = perfilBaseSchema.safeParse({
+      ...perfilValido,
+      fecha_nacimiento: '2099-01-01',
+    })
+    expect(fechaFutura.success).toBe(false)
+    if (!fechaFutura.success) {
+      expect(fechaFutura.error.flatten().fieldErrors.fecha_nacimiento).toBeDefined()
     }
   })
 })
