@@ -66,4 +66,28 @@ describe('accessService.evaluateRequest', () => {
       destination: '/login',
     })
   })
+
+  it('reescribe /panel hacia /panel-admin para roles SUPERADMINISTRADOR y ADMINISTRATIVO', () => {
+    const superadmin = accessService.evaluateRequest({
+      pathname: '/panel',
+      isAuthenticated: true,
+      role: 'SUPERADMINISTRADOR',
+    })
+
+    expect(superadmin).toEqual({
+      action: 'rewrite',
+      destination: '/panel-admin',
+    })
+
+    const admin = accessService.evaluateRequest({
+      pathname: '/panel',
+      isAuthenticated: true,
+      role: 'ADMINISTRATIVO',
+    })
+
+    expect(admin).toEqual({
+      action: 'rewrite',
+      destination: '/panel-admin',
+    })
+  })
 })
