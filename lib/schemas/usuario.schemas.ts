@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { paisEnum } from './geografia.schemas'
 
 export const tipoDocumentoEnum = z.enum(
   ['CC', 'TI', 'CE', 'PASAPORTE', 'PEP', 'PPT', 'RC', 'OTRO'],
@@ -21,6 +22,6 @@ export const perfilBaseSchema = z.object({
   apellidos: z.string(),
   fecha_nacimiento: z.string(),
   genero: generoEnum,
-  pais_origen: z.string(),
+  pais_origen: paisEnum,
   ciudad_origen: z.string().optional().nullable(),
 })
