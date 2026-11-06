@@ -50,25 +50,19 @@ Las operaciones de backend se organizan bajo `features/` separando responsabilid
 
 ---
 
-## 4. Control de Acceso y Enrutamiento (`features/access/`)
-- Desacopla la lógica de autorización de rutas del middleware de Next.js.
-- **`access.schemas.ts`:**
-  - `RolUsuario`: Roles soportados por el sistema.
-  - `AccessRequest`: Contrato que modela la solicitud (`pathname`, `isAuthenticated`, `role`).
-  - `AccessDecision`: Instrucción de salida discriminada (`allow`, `redirect`, `rewrite`).
-  - `PUBLIC_ROUTES`: Whitelist de rutas universales abiertas a todo el mundo (anónimos o autenticados, ej. `/`).
-  - `GUEST_ONLY_ROUTES`: Rutas exclusivas para invitados sin sesión (ej. `/login`); si ya hay sesión redirigen a `/`.
-  - Rutas privadas: Protegidas por defecto bajo política Default Deny si no hay autenticación.
-- **`access.service.ts`:**
-  - Función pura `evaluateRequest(req)` que retorna la `AccessDecision`.
-  - Desacoplada al 100% de Next.js, HTTP y Supabase para pruebas unitarias instantáneas.
+## 4. Control de Acceso y Middleware
+- **`features/access/`**: Lógica de enrutamiento pura y desacoplada de Next.js.
+  - `access.schemas.ts`: `RolUsuario`, `AccessRequest`, `AccessDecision` (`allow`, `redirect`, `rewrite`), tabla declarativa `ROUTE_POLICIES` y guardia `esRolUsuario`. Default Deny en rutas privadas.
+  - `access.service.ts`: `evaluateRequest(req)` función pura sin dependencias web/DB.
+- **`middleware.ts` (raíz)**: Orquestador Next.js. Conecta Supabase con `accessService`, propaga cookies refrescadas, limpia `searchParams` en `redirect` y los preserva en `rewrite`.
+- **`lib/supabase/middleware.ts`**: Adaptador exclusivo de infraestructura. Refresca sesión con `supabase.auth.getUser()`, gestiona cookies y retorna `{ user, response }`. Cero lógica de negocio.
 
 ---
 
-## 5. Clientes de Supabase (`lib/supabase/`)
-- `client.ts`: Cliente para el navegador (`createBrowserClient`).
-- `server.ts`: Cliente de servidor con gestión de cookies (`createServerClient`).
-- `middleware.ts`: Manejo y actualización de sesión HTTP.
+## 5. Clientes Supabase (`lib/supabase/`)
+- `client.ts`: Navegador (`createBrowserClient`).
+- `server.ts`: Servidor con cookies (`createServerClient`).
+- `middleware.ts`: Adaptador de sesión HTTP para el middleware.
 
 ---
 
