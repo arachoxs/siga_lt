@@ -1,7 +1,8 @@
 import { z } from 'zod'
+import { emailSchema } from '@/lib/schemas/usuario.schemas'
 
 export const loginSchema = z.object({
-  email: z.string().trim().email('Ingrese un correo electrónico válido'),
+  email: emailSchema,
   password: z.string().min(1, 'La contraseña es requerida'),
 })
 
