@@ -4,6 +4,7 @@ import {
   PUBLIC_ROUTES,
   GUEST_ONLY_ROUTES,
   ROUTE_REWRITES,
+  ROUTE_PERMISSIONS,
 } from './access.schemas'
 
 // Servicio puro de evaluación de acceso: cero dependencias de Next.js y Supabase
@@ -26,7 +27,13 @@ export const accessService = {
       return { action: 'redirect', destination: '/login' }
     }
 
-    // 4. Reescritura declarativa según la ruta y el rol
+    // 4. Verificar permisos específicos por rol en rutas restringidas
+    const allowedRoles = ROUTE_PERMISSIONS[req.pathname]
+    if (allowedRoles && (!req.role || !allowedRoles.includes(req.role))) {
+      return { action: 'redirect', destination: '/panel' }
+    }
+
+    // 5. Reescritura declarativa según la ruta y el rol
     const rewriteDestination = req.role ? ROUTE_REWRITES[req.pathname]?.[req.role] : undefined
     if (rewriteDestination) {
       return { action: 'rewrite', destination: rewriteDestination }

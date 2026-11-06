@@ -32,3 +32,8 @@ export const ROUTE_REWRITES: Record<string, Partial<Record<RolUsuario, string>>>
     SUPERADMINISTRADOR: '/panel-admin/personal',
   },
 }
+
+// 4. Mapeo declarativo de roles autorizados por ruta protegida
+export const ROUTE_PERMISSIONS: Record<string, RolUsuario[]> = {
+  '/panel/personal': ['SUPERADMINISTRADOR'],
+}
