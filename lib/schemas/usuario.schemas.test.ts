@@ -53,4 +53,26 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
       expect(result.error.flatten().fieldErrors.pais_origen).toBeDefined()
     }
   })
+
+  it('exige ciudad_origen válida de Colombia cuando pais_origen es Colombia', () => {
+    // Caso 1: ciudad_origen vacía o no provista
+    const sinCiudad = perfilBaseSchema.safeParse({
+      ...perfilValido,
+      ciudad_origen: '',
+    })
+    expect(sinCiudad.success).toBe(false)
+    if (!sinCiudad.success) {
+      expect(sinCiudad.error.flatten().fieldErrors.ciudad_origen).toBeDefined()
+    }
+
+    // Caso 2: ciudad_origen que no existe en el catálogo de municipios de Colombia
+    const ciudadInvalida = perfilBaseSchema.safeParse({
+      ...perfilValido,
+      ciudad_origen: 'CiudadQueNoExisteEnColombia',
+    })
+    expect(ciudadInvalida.success).toBe(false)
+    if (!ciudadInvalida.success) {
+      expect(ciudadInvalida.error.flatten().fieldErrors.ciudad_origen).toBeDefined()
+    }
+  })
 })
