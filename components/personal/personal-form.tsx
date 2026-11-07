@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PAISES_VALIDOS, DEPARTAMENTOS_COLOMBIA } from "@/lib/schemas/geografia.schemas";
+import { registerPersonalSchema } from "@/features/personal/personal.schemas";
+import { registerPersonalAction } from "@/features/personal/personal.actions";
 import { GraduationCap, ShieldCheck } from "@phosphor-icons/react";
 
 export function PersonalForm() {
@@ -12,6 +14,9 @@ export function PersonalForm() {
   const [paisSeleccionado, setPaisSeleccionado] = useState("Colombia");
   const [departamentoSeleccionado, setDepartamentoSeleccionado] = useState("");
   const [ciudadSeleccionada, setCiudadSeleccionada] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [isPending, setIsPending] = useState(false);
 
   const selectClassName =
     "font-sans h-9 w-full rounded-3xl border border-transparent bg-input/50 px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30";
@@ -19,8 +24,51 @@ export function PersonalForm() {
   const ciudadesDisponibles =
     DEPARTAMENTOS_COLOMBIA.find((d) => d.departamento === departamentoSeleccionado)?.ciudades ?? [];
 
+  async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setServerError(null);
+
+    const formData = new FormData(event.currentTarget);
+    const rawData = Object.fromEntries(formData.entries());
+
+    // Normalizar ciudad_origen opcional si viene vacía y el país no es Colombia
+    if (rawData.pais_origen !== "Colombia" && !rawData.ciudad_origen) {
+      delete rawData.ciudad_origen;
+    }
+
+    const result = registerPersonalSchema.safeParse(rawData);
+    if (!result.success) {
+      setFieldErrors(result.error.flatten().fieldErrors);
+      return;
+    }
+
+    setFieldErrors({});
+    setIsPending(true);
+
+    try {
+      const response = await registerPersonalAction(formData);
+      if (!response.success) {
+        setServerError(response.error);
+        if (response.fieldErrors) {
+          setFieldErrors(response.fieldErrors);
+        }
+      }
+    } finally {
+      setIsPending(false);
+    }
+  }
+
   return (
-    <form className="space-y-5" noValidate>
+    <form className="space-y-5" noValidate onSubmit={handleSubmit}>
+      {serverError && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive font-medium"
+        >
+          {serverError}
+        </div>
+      )}
+
       {/* Selector destacado de Rol mediante Radio Cards */}
       <div className="space-y-3">
         <Label className="text-sm font-semibold text-foreground">
@@ -87,11 +135,17 @@ export function PersonalForm() {
             <option value="PPT">Permiso por Protección Temporal (PPT)</option>
             <option value="OTRO">Otro</option>
           </select>
+          {fieldErrors.tipo_documento && (
+            <p className="text-xs text-destructive">{fieldErrors.tipo_documento[0]}</p>
+          )}
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="numero_documento">Número de documento</Label>
           <Input id="numero_documento" name="numero_documento" placeholder="1000000001" />
+          {fieldErrors.numero_documento && (
+            <p className="text-xs text-destructive">{fieldErrors.numero_documento[0]}</p>
+          )}
         </div>
       </div>
 
@@ -99,11 +153,17 @@ export function PersonalForm() {
         <div className="space-y-2">
           <Label htmlFor="nombre">Nombres</Label>
           <Input id="nombre" name="nombre" placeholder="Carlos" />
+          {fieldErrors.nombre && (
+            <p className="text-xs text-destructive">{fieldErrors.nombre[0]}</p>
+          )}
         </div>
 
         <div className="space-y-2">
           <Label htmlFor="apellidos">Apellidos</Label>
           <Input id="apellidos" name="apellidos" placeholder="Gómez" />
+          {fieldErrors.apellidos && (
+            <p className="text-xs text-destructive">{fieldErrors.apellidos[0]}</p>
+          )}
         </div>
       </div>
 
@@ -111,6 +171,9 @@ export function PersonalForm() {
         <div className="space-y-2">
           <Label htmlFor="fecha_nacimiento">Fecha de nacimiento</Label>
           <Input id="fecha_nacimiento" name="fecha_nacimiento" type="date" className="font-sans" />
+          {fieldErrors.fecha_nacimiento && (
+            <p className="text-xs text-destructive">{fieldErrors.fecha_nacimiento[0]}</p>
+          )}
         </div>
 
         <div className="space-y-2">
@@ -125,6 +188,9 @@ export function PersonalForm() {
             <option value="FEMENINO">Femenino</option>
             <option value="OTRO">Otro</option>
           </select>
+          {fieldErrors.genero && (
+            <p className="text-xs text-destructive">{fieldErrors.genero[0]}</p>
+          )}
         </div>
       </div>
 
@@ -148,6 +214,9 @@ export function PersonalForm() {
               </option>
             ))}
           </select>
+          {fieldErrors.pais_origen && (
+            <p className="text-xs text-destructive">{fieldErrors.pais_origen[0]}</p>
+          )}
         </div>
 
         {paisSeleccionado === "Colombia" && (
@@ -188,6 +257,9 @@ export function PersonalForm() {
                   </option>
                 ))}
               </select>
+              {fieldErrors.ciudad_origen && (
+                <p className="text-xs text-destructive">{fieldErrors.ciudad_origen[0]}</p>
+              )}
             </div>
           </>
         )}
@@ -201,11 +273,14 @@ export function PersonalForm() {
           type="email"
           placeholder="colaborador@lucytejada.app"
         />
+        {fieldErrors.email && (
+          <p className="text-xs text-destructive">{fieldErrors.email[0]}</p>
+        )}
       </div>
 
       <div className="pt-4">
-        <Button type="submit" className="w-full py-5 text-base font-bold">
-          Vincular colaborador
+        <Button type="submit" disabled={isPending} className="w-full py-5 text-base font-bold">
+          {isPending ? "Vinculando..." : "Vincular colaborador"}
         </Button>
       </div>
     </form>

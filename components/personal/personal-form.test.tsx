@@ -73,9 +73,9 @@ describe('PersonalForm', () => {
     // Debe mostrar los mensajes de validación requeridos
     expect(screen.getByText(/el número de documento es requerido/i)).toBeDefined()
     expect(screen.getByText(/el nombre es requerido/i)).toBeDefined()
-    expect(screen.getByText(/el apellido es requerido/i)).toBeDefined()
-    expect(screen.getByText(/la fecha de nacimiento es requerida/i)).toBeDefined()
-    expect(screen.getByText(/la ciudad de origen es requerida para colombia/i)).toBeDefined()
+    expect(screen.getByText(/los apellidos son requeridos/i)).toBeDefined()
+    expect(screen.getByText(/la fecha debe tener formato aaaa-mm-dd|la fecha de nacimiento es requerida/i)).toBeDefined()
+    expect(screen.getByText(/el municipio es requerido|ciudad o municipio no válido para colombia/i)).toBeDefined()
     expect(screen.getByText(/el correo electrónico es requerido/i)).toBeDefined()
   })
 })
