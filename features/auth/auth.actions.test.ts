@@ -69,11 +69,19 @@ describe('loginAction', () => {
       data: { user: { id: 'admin-1' }, session: {} },
       error: null,
     })
+    const mockSingle = vi.fn().mockResolvedValue({
+      data: { activo: true },
+      error: null,
+    })
+    const mockEq = vi.fn().mockReturnValue({ single: mockSingle })
+    const mockSelect = vi.fn().mockReturnValue({ eq: mockEq })
+    const mockFrom = vi.fn().mockReturnValue({ select: mockSelect })
 
     vi.mocked(serverClient.createClient).mockResolvedValue({
       auth: {
         signInWithPassword: mockSignInWithPassword,
       },
+      from: mockFrom,
     } as unknown as Awaited<ReturnType<typeof serverClient.createClient>>)
 
     const formData = new FormData()
