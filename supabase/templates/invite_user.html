@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es" xmlns="http://www.w3.org/1999/xhtml">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <title>Activación de cuenta en SIGA-LT</title>
+  <!--[if mso]>
+  <noscript>
+    <xml>
+      <o:OfficeDocumentSettings>
+        <o:AllowPNG/>
+        <o:PixelsPerInch>96</o:PixelsPerInch>
+      </o:OfficeDocumentSettings>
+    </xml>
+  </noscript>
+  <![endif]-->
+  <style>
+    @media only screen and (max-width: 600px) {
+      .wrapper {
+        padding: 16px 12px !important;
+      }
+
+      .content-cell {
+        padding: 28px 24px !important;
+      }
+
+      .header-cell {
+        padding: 24px 24px 20px 24px !important;
+      }
+
+      .footer-cell {
+        padding: 20px 24px !important;
+      }
+
+      .stack-column {
+        display: block !important;
+        width: 100% !important;
+        text-align: left !important;
+      }
+
+      .stack-column-right {
+        display: block !important;
+        width: 100% !important;
+        text-align: left !important;
+        padding-top: 4px !important;
+      }
+    }
+  </style>
+</head>
+
+<body
+  style="margin: 0; padding: 0; background-color: #fbfbf9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; -webkit-font-smoothing: antialiased; color: #0c0c09;">
+
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color: #fbfbf9;">
+    <tr>
+      <td align="center" class="wrapper" style="padding: 48px 16px;">
+
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"
+          style="max-width: 560px; background-color: #ffffff; border: 1px solid #e8e8e3; border-top: 4px solid #c70036; border-radius: 8px;">
+
+          <tr>
+            <td class="header-cell" style="padding: 28px 40px 24px 40px; border-bottom: 1px solid #e8e8e3;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td class="stack-column" align="left" valign="baseline">
+                    <span
+                      style="font-size: 19px; font-weight: 700; color: #0c0c09; letter-spacing: -0.3px;">SIGA-LT</span>
+                  </td>
+                  <td class="stack-column-right" align="right" valign="baseline">
+                    <span
+                      style="font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.8px; color: #c70036;">Centro
+                      Cultural Lucy Tejada</span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <tr>
+            <td class="content-cell" style="padding: 36px 40px 32px 40px;">
+
+              <h1
+                style="margin: 0 0 16px 0; font-size: 22px; font-weight: 600; line-height: 1.3; color: #0c0c09; letter-spacing: -0.3px;">
+                ¡Hola, {{ .Data.nombre }}!
+              </h1>
+
+              <p style="margin: 0 0 24px 0; font-size: 15px; line-height: 1.65; color: #7c7c67;">
+                Has sido vinculado(a) formalmente en el Sistema Integral de Gestión Académica (SIGA-LT). Para activar tu cuenta institucional y configurar tu contraseña de acceso seguro, ingresa desde el siguiente enlace.
+              </p>
+
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"
+                style="margin: 0 0 28px 0; background-color: #f4f4f0; border-left: 3px solid #c70036; border-radius: 4px;">
+                <tr>
+                  <td style="padding: 16px 20px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                      <tr>
+                        <td style="padding-bottom: 6px; font-size: 13px; color: #7c7c67; width: 110px;">Colaborador</td>
+                        <td style="padding-bottom: 6px; font-size: 13px; font-weight: 600; color: #0c0c09;">{{ .Data.nombre }} {{ .Data.apellidos }}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding-bottom: 6px; font-size: 13px; color: #7c7c67;">Correo institucional</td>
+                        <td style="padding-bottom: 6px; font-size: 13px; font-weight: 600; color: #0c0c09;">{{ .Email }}
+                        </td>
+                      </tr>
+                      <tr>
+                        <td style="padding-bottom: 6px; font-size: 13px; color: #7c7c67;">Entidad</td>
+                        <td style="padding-bottom: 6px; font-size: 13px; color: #0c0c09;">Centro Cultural Lucy Tejada,
+                          Pereira</td>
+                      </tr>
+                      <tr>
+                        <td style="font-size: 13px; color: #7c7c67;">Validez</td>
+                        <td style="font-size: 13px; color: #0c0c09;">24 horas a partir del envío</td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+
+              <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 32px 0;">
+                <tr>
+                  <td align="left" bgcolor="#c70036" style="border-radius: 9999px;">
+                    <a href="{{ .ConfirmationURL }}" target="_blank"
+                      style="display: inline-block; padding: 13px 28px; font-size: 14px; font-weight: 600; color: #fff1f2; text-decoration: none; border-radius: 9999px; background-color: #c70036; border: 1px solid #c70036;">
+                      Crear contraseña y acceder
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0"
+                style="border-top: 1px solid #e8e8e3;">
+                <tr>
+                  <td style="padding-top: 20px;">
+                    <p style="margin: 0 0 12px 0; font-size: 12px; line-height: 1.5; color: #7c7c67;">
+                      Si el botón no abre directamente, copia y pega esta dirección en tu navegador:<br>
+                      <a href="{{ .ConfirmationURL }}"
+                        style="color: #c70036; text-decoration: underline; word-break: break-all;">{{ .ConfirmationURL
+                        }}</a>
+                    </p>
+                    <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #7c7c67;">
+                      Si no reconoces esta solicitud, puedes descartar este mensaje. La cuenta no se activará mientras
+                      no confirmes el acceso.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+
+            </td>
+          </tr>
+
+          <tr>
+            <td class="footer-cell"
+              style="padding: 20px 40px; background-color: #f4f4f0; border-top: 1px solid #e8e8e3; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;">
+              <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #7c7c67;">
+                Sistema Integral de Gestión Académica · lucytejada.app<br>
+                Pereira, Risaralda
+              </p>
+            </td>
+          </tr>
+
+        </table>
+
+      </td>
+    </tr>
+  </table>
+
+</body>
+
+</html>
