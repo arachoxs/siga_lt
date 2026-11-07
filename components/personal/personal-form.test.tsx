@@ -127,4 +127,44 @@ describe('PersonalForm', () => {
     fireEvent.change(ciudadInput, { target: { value: 'Pereira' } })
     expect(screen.queryByText(/el municipio es requerido/i)).toBeNull()
   })
+
+  it('muestra mensaje de confirmación de éxito y limpia el formulario tras una vinculación exitosa', async () => {
+    const { registerPersonalAction } = await import('@/features/personal/personal.actions')
+    vi.mocked(registerPersonalAction).mockResolvedValueOnce({
+      success: true,
+      data: {
+        id_usuario: '11111111-1111-4111-8111-111111111111',
+        email: 'colaborador@lucytejada.app',
+        rol: 'EDUCADOR',
+      },
+    })
+
+    render(<PersonalForm />)
+
+    // Diligenciar todos los campos con datos válidos
+    fireEvent.change(screen.getByLabelText(/tipo de documento/i), { target: { value: 'CC' } })
+    fireEvent.change(screen.getByLabelText(/número de documento/i), { target: { value: '1000000001' } })
+    fireEvent.change(screen.getByLabelText(/^nombres/i), { target: { value: 'Carlos' } })
+    fireEvent.change(screen.getByLabelText(/apellidos/i), { target: { value: 'Gómez' } })
+    fireEvent.change(screen.getByLabelText(/fecha de nacimiento/i), { target: { value: '1990-05-15' } })
+    fireEvent.change(screen.getByLabelText(/género/i), { target: { value: 'MASCULINO' } })
+    fireEvent.change(screen.getByLabelText(/departamento/i), { target: { value: 'Risaralda' } })
+    fireEvent.change(screen.getByLabelText(/ciudad de origen/i), { target: { value: 'Pereira' } })
+    fireEvent.change(screen.getByLabelText(/correo electrónico/i), { target: { value: 'colaborador@lucytejada.app' } })
+
+    // Enviar el formulario
+    fireEvent.click(screen.getByRole('button', { name: /vincular colaborador/i }))
+
+    // Comprobar llamada a la server action
+    expect(registerPersonalAction).toHaveBeenCalled()
+
+    // Debe mostrar mensaje de éxito/confirmación
+    expect(await screen.findByText(/colaborador vinculado con éxito|invitación enviada/i)).toBeDefined()
+
+    // Los campos de texto deben haberse reseteado/limpiado
+    expect((screen.getByLabelText(/número de documento/i) as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText(/^nombres/i) as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText(/apellidos/i) as HTMLInputElement).value).toBe('')
+    expect((screen.getByLabelText(/correo electrónico/i) as HTMLInputElement).value).toBe('')
+  })
 })
