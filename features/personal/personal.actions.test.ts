@@ -45,6 +45,7 @@ function mockSupabase(estadoInicial: {
 } = {}) {
   const usuarios = estadoInicial.usuarios ?? []
   const authEmails = new Set(estadoInicial.authEmails ?? [])
+  const inserciones: Record<string, unknown[]> = { usuario: [] }
 
   const supabaseMock = {
     from: vi.fn((table: string) => ({
@@ -59,6 +60,10 @@ function mockSupabase(estadoInicial: {
           }),
         })),
       })),
+      insert: vi.fn(async (payload: unknown) => {
+        inserciones[table].push(payload)
+        return { data: payload, error: null }
+      }),
     })),
     auth: {
       admin: {
@@ -85,6 +90,7 @@ function mockSupabase(estadoInicial: {
         }),
       },
     },
+    _inserciones: inserciones,
   }
 
   vi.mocked(serverClient.createClient).mockResolvedValue(
@@ -158,5 +164,56 @@ describe('personal.actions (registerPersonalAction)', () => {
       success: false,
       error: 'El correo electrónico ya se encuentra registrado.',
     })
+  })
+
+  it('envía invitación por correo y registra al colaborador en base de datos cuando los datos son válidos', async () => {
+    const supabase = mockSupabase({
+      usuarios: [],
+      authEmails: [],
+    })
+
+    const result = await registerPersonalAction(datosValidos)
+
+    expect(result).toEqual({
+      success: true,
+      data: { success: true },
+    })
+
+    // 1. Debe haber invitado al colaborador por correo
+    expect(supabase.auth.admin.inviteUserByEmail).toHaveBeenCalledWith(
+      'carlos.gomez@siga.edu.co',
+      expect.objectContaining({
+        data: {
+          nombre: 'Carlos',
+          apellidos: 'Gómez',
+        },
+      })
+    )
+
+    // 2. Debe haber asignado el rol en app_metadata
+    expect(supabase.auth.admin.updateUserById).toHaveBeenCalledWith(
+      'e7f8a9b0-1234-4cde-8901-abcdef123456',
+      {
+        app_metadata: {
+          rol: 'EDUCADOR',
+        },
+      }
+    )
+
+    // 3. Debe haber insertado el registro en la tabla usuario
+    expect(supabase._inserciones.usuario).toHaveLength(1)
+    expect(supabase._inserciones.usuario[0]).toEqual(
+      expect.objectContaining({
+        id_usuario: 'e7f8a9b0-1234-4cde-8901-abcdef123456',
+        tipo_documento: 'CC',
+        numero_documento: '1000000001',
+        nombre: 'Carlos',
+        apellidos: 'Gómez',
+        fecha_nacimiento: '1995-04-12',
+        genero: 'MASCULINO',
+        pais_origen: 'Colombia',
+        ciudad_origen: 'Pereira',
+      })
+    )
   })
 })
