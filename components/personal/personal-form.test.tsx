@@ -57,4 +57,25 @@ describe('PersonalForm', () => {
     expect(screen.queryByLabelText(/departamento/i)).toBeNull()
     expect(screen.queryByLabelText(/ciudad.*origen/i)).toBeNull()
   })
+
+  it('valida campos en el cliente antes de enviar y muestra mensajes de error sin invocar la server action', async () => {
+    const { registerPersonalAction } = await import('@/features/personal/personal.actions')
+
+    render(<PersonalForm />)
+
+    // Enviamos el formulario vacío
+    const submitButton = screen.getByRole('button', { name: /vincular colaborador/i })
+    fireEvent.click(submitButton)
+
+    // No debe llamar a la server action
+    expect(registerPersonalAction).not.toHaveBeenCalled()
+
+    // Debe mostrar los mensajes de validación requeridos
+    expect(screen.getByText(/el número de documento es requerido/i)).toBeDefined()
+    expect(screen.getByText(/el nombre es requerido/i)).toBeDefined()
+    expect(screen.getByText(/el apellido es requerido/i)).toBeDefined()
+    expect(screen.getByText(/la fecha de nacimiento es requerida/i)).toBeDefined()
+    expect(screen.getByText(/la ciudad de origen es requerida para colombia/i)).toBeDefined()
+    expect(screen.getByText(/el correo electrónico es requerido/i)).toBeDefined()
+  })
 })
