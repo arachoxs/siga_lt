@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { updateSession } from '@/lib/supabase/middleware'
 import { accessService } from '@/features/access/access.service'
+import { personalService } from '@/features/personal/personal.service'
 
 /**
  * Orquestador principal de Next.js:
@@ -9,7 +10,16 @@ import { accessService } from '@/features/access/access.service'
  * 3. Despacha la respuesta (allow, redirect, rewrite) preservando las cookies de sesión.
  */
 export async function proxy(request: NextRequest) {
-  const { user, response: supabaseResponse } = await updateSession(request)
+  const { user: initialUser, response: supabaseResponse, supabase } = await updateSession(request)
+
+  let user = initialUser
+  if (user && supabase) {
+    const estaActivo = await personalService.obtenerEstadoUsuario(supabase, user.id)
+    if (!estaActivo) {
+      await supabase.auth.signOut()
+      user = null
+    }
+  }
 
   const role = user?.app_metadata?.rol ?? null
   const isAuthenticated = !!user
