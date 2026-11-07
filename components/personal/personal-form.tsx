@@ -430,7 +430,7 @@ export function PersonalForm() {
       </div>
 
       <div className="pt-4">
-        <Button type="submit" disabled={isPending} className="w-full py-5 text-base font-bold">
+        <Button type="submit" isDisabled={isPending} className="w-full py-5 text-base font-bold">
           {isPending ? "Vinculando..." : "Vincular colaborador"}
         </Button>
       </div>
