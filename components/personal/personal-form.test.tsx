@@ -132,11 +132,7 @@ describe('PersonalForm', () => {
     const { registerPersonalAction } = await import('@/features/personal/personal.actions')
     vi.mocked(registerPersonalAction).mockResolvedValueOnce({
       success: true,
-      data: {
-        id_usuario: '11111111-1111-4111-8111-111111111111',
-        email: 'colaborador@lucytejada.app',
-        rol: 'EDUCADOR',
-      },
+      data: { success: true },
     })
 
     render(<PersonalForm />)
