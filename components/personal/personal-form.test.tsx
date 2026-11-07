@@ -71,11 +71,60 @@ describe('PersonalForm', () => {
     expect(registerPersonalAction).not.toHaveBeenCalled()
 
     // Debe mostrar los mensajes de validación requeridos
-    expect(screen.getByText(/el número de documento es requerido/i)).toBeDefined()
+    expect(screen.getByText(/el tipo de documento es requerido/i)).toBeDefined()
+    expect(screen.getByText(/el número de documento debe tener al menos 5 caracteres|el número de documento es requerido/i)).toBeDefined()
     expect(screen.getByText(/el nombre es requerido/i)).toBeDefined()
     expect(screen.getByText(/los apellidos son requeridos/i)).toBeDefined()
-    expect(screen.getByText(/la fecha debe tener formato aaaa-mm-dd|la fecha de nacimiento es requerida/i)).toBeDefined()
+    expect(screen.getByText(/la fecha de nacimiento es requerida/i)).toBeDefined()
+    expect(screen.getByText(/el género es requerido/i)).toBeDefined()
+    expect(screen.getByText(/el departamento es requerido/i)).toBeDefined()
     expect(screen.getByText(/el municipio es requerido|ciudad o municipio no válido para colombia/i)).toBeDefined()
     expect(screen.getByText(/el correo electrónico es requerido/i)).toBeDefined()
+  })
+
+  it('valida en tiempo real y limpia o muestra errores en onChange/onBlur', () => {
+    render(<PersonalForm />)
+
+    const emailInput = screen.getByLabelText(/correo electrónico/i)
+
+    // 1. Escribir email inválido y desenfocar (onBlur): debe mostrar error
+    fireEvent.change(emailInput, { target: { value: 'invalido' } })
+    fireEvent.blur(emailInput)
+    expect(screen.getByText(/ingrese un correo electrónico válido/i)).toBeDefined()
+
+    // 2. Corregir email (onChange): debe limpiar el error en tiempo real
+    fireEvent.change(emailInput, { target: { value: 'valido@lucytejada.app' } })
+    expect(screen.queryByText(/ingrese un correo electrónico válido/i)).toBeNull()
+
+    // 3. Documento con caracteres inválidos en onBlur
+    const docInput = screen.getByLabelText(/número de documento/i)
+    fireEvent.change(docInput, { target: { value: '123##456' } })
+    fireEvent.blur(docInput)
+    expect(screen.getByText(/el número de documento contiene caracteres no permitidos/i)).toBeDefined()
+
+    // 4. Corregir documento (onChange): debe limpiar el error
+    fireEvent.change(docInput, { target: { value: '1000000001' } })
+    expect(screen.queryByText(/el número de documento contiene caracteres no permitidos/i)).toBeNull()
+
+    // 5. Fecha de nacimiento menor de edad en onBlur
+    const fechaInput = screen.getByLabelText(/fecha de nacimiento/i)
+    fireEvent.change(fechaInput, { target: { value: '2020-01-01' } })
+    fireEvent.blur(fechaInput)
+    expect(screen.getByText(/el colaborador debe ser mayor de 18 años/i)).toBeDefined()
+
+    // 6. Corregir fecha de nacimiento (onChange): mayor de edad
+    fireEvent.change(fechaInput, { target: { value: '1990-05-15' } })
+    expect(screen.queryByText(/el colaborador debe ser mayor de 18 años/i)).toBeNull()
+
+    // 7. Ciudad de origen vacía en onBlur (estando en Colombia)
+    const ciudadInput = screen.getByLabelText(/ciudad de origen/i)
+    fireEvent.blur(ciudadInput)
+    expect(screen.getByText(/el municipio es requerido/i)).toBeDefined()
+
+    // 8. Seleccionar departamento y luego ciudad (onChange): debe limpiar el error en tiempo real
+    const deptoInput = screen.getByLabelText(/departamento/i)
+    fireEvent.change(deptoInput, { target: { value: 'Risaralda' } })
+    fireEvent.change(ciudadInput, { target: { value: 'Pereira' } })
+    expect(screen.queryByText(/el municipio es requerido/i)).toBeNull()
   })
 })
