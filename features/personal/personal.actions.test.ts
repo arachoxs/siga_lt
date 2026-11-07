@@ -42,9 +42,13 @@ function crearUsuarioFicticio(override: Partial<UsuarioFilaBD> = {}): UsuarioFil
 function mockSupabase(estadoInicial: {
   usuarios?: UsuarioFilaBD[]
   authEmails?: string[]
+  errorInsertUsuario?: { message: string } | null
+  errorUpdateUserById?: { message: string } | null
 } = {}) {
   const usuarios = estadoInicial.usuarios ?? []
   const authEmails = new Set(estadoInicial.authEmails ?? [])
+  const errorInsertUsuario = estadoInicial.errorInsertUsuario ?? null
+  const errorUpdateUserById = estadoInicial.errorUpdateUserById ?? null
   const inserciones: Record<string, unknown[]> = { usuario: [] }
 
   const supabaseMock = {
@@ -61,6 +65,9 @@ function mockSupabase(estadoInicial: {
         })),
       })),
       insert: vi.fn(async (payload: unknown) => {
+        if (table === 'usuario' && errorInsertUsuario) {
+          return { data: null, error: errorInsertUsuario }
+        }
         inserciones[table].push(payload)
         return { data: payload, error: null }
       }),
@@ -84,9 +91,11 @@ function mockSupabase(estadoInicial: {
             error: null,
           }
         }),
-        updateUserById: vi.fn().mockResolvedValue({
-          data: { user: {} },
-          error: null,
+        updateUserById: vi.fn(async () => {
+          if (errorUpdateUserById) {
+            return { data: { user: null }, error: errorUpdateUserById }
+          }
+          return { data: { user: {} }, error: null }
         }),
         deleteUser: vi.fn().mockResolvedValue({
           data: { user: {} },
@@ -222,10 +231,8 @@ describe('personal.actions (registerPersonalAction)', () => {
   })
 
   it('elimina el usuario de auth si falla la asignación del rol en app_metadata', async () => {
-    const supabase = mockSupabase()
-    vi.mocked(supabase.auth.admin.updateUserById).mockResolvedValueOnce({
-      data: { user: null },
-      error: { message: 'Database error assigning role' } as any,
+    const supabase = mockSupabase({
+      errorUpdateUserById: { message: 'Database error assigning role' },
     })
 
     const result = await registerPersonalAction(datosValidos)
@@ -233,6 +240,22 @@ describe('personal.actions (registerPersonalAction)', () => {
     expect(result).toEqual({
       success: false,
       error: 'Error al asignar el rol del colaborador.',
+    })
+    expect(supabase.auth.admin.deleteUser).toHaveBeenCalledWith(
+      'e7f8a9b0-1234-4cde-8901-abcdef123456'
+    )
+  })
+
+  it('elimina el usuario de auth si falla la inserción del perfil en la tabla usuario', async () => {
+    const supabase = mockSupabase({
+      errorInsertUsuario: { message: 'Database constraint violation' },
+    })
+
+    const result = await registerPersonalAction(datosValidos)
+
+    expect(result).toEqual({
+      success: false,
+      error: 'Error al registrar el perfil del colaborador en la base de datos.',
     })
     expect(supabase.auth.admin.deleteUser).toHaveBeenCalledWith(
       'e7f8a9b0-1234-4cde-8901-abcdef123456'
