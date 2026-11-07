@@ -261,4 +261,23 @@ describe('personal.actions (registerPersonalAction)', () => {
       'e7f8a9b0-1234-4cde-8901-abcdef123456'
     )
   })
+
+  it('propaga el error original de inserción incluso si la eliminación compensatoria en auth falla', async () => {
+    const supabase = mockSupabase({
+      errorInsertUsuario: { message: 'Database constraint violation' },
+    })
+    vi.mocked(supabase.auth.admin.deleteUser).mockRejectedValueOnce(
+      new Error('Auth service network drop during rollback')
+    )
+
+    const result = await registerPersonalAction(datosValidos)
+
+    expect(result).toEqual({
+      success: false,
+      error: 'Error al registrar el perfil del colaborador en la base de datos.',
+    })
+    expect(supabase.auth.admin.deleteUser).toHaveBeenCalledWith(
+      'e7f8a9b0-1234-4cde-8901-abcdef123456'
+    )
+  })
 })
