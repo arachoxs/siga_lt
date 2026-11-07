@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { registerPersonalAction } from './personal.actions'
-import * as serverClient from '@/lib/supabase/server'
+import * as adminClient from '@/lib/supabase/admin'
 
-vi.mock('@/lib/supabase/server', () => ({
-  createClient: vi.fn(),
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: vi.fn(),
 }))
 
 interface UsuarioFilaBD {
@@ -93,8 +93,8 @@ function mockSupabase(estadoInicial: {
     _inserciones: inserciones,
   }
 
-  vi.mocked(serverClient.createClient).mockResolvedValue(
-    supabaseMock as unknown as Awaited<ReturnType<typeof serverClient.createClient>>
+  vi.mocked(adminClient.createAdminClient).mockReturnValue(
+    supabaseMock as unknown as ReturnType<typeof adminClient.createAdminClient>
   )
 
   return supabaseMock

@@ -28,10 +28,23 @@ export const personalService = {
       })
 
     if (errorAuth || !authData?.user) {
-      throw new DomainError(
-        'El correo electrónico ya se encuentra registrado.',
-        'EMAIL_ALREADY_EXISTS'
-      )
+      const mensaje = errorAuth?.message?.toLowerCase() ?? ''
+      const esEmailDuplicado =
+        mensaje.includes('already registered') ||
+        mensaje.includes('already been registered') ||
+        mensaje.includes('user already exists')
+
+      if (esEmailDuplicado) {
+        throw new DomainError(
+          'El correo electrónico ya se encuentra registrado.',
+          'EMAIL_ALREADY_EXISTS'
+        )
+      }
+
+      // Si no es duplicado, es una falla técnica del servidor (SMTP, tokens, red)
+      // Al lanzar un Error estándar (no DomainError), createAction lo oculta bajo:
+      // "Ocurrió un error inesperado en el servidor. Por favor intente más tarde."
+      throw new Error(`Auth invite error: ${errorAuth?.message || 'Unknown error'}`)
     }
 
     // 3. Blindaje de seguridad: Asignar el rol inmutable en app_metadata
