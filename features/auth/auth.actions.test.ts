@@ -88,4 +88,39 @@ describe('loginAction', () => {
     })
     expect(redirect).toHaveBeenCalledWith('/')
   })
+
+  it('rechaza el inicio de sesión y notifica si la cuenta de usuario se encuentra inactiva', async () => {
+    const mockSignInWithPassword = vi.fn().mockResolvedValue({
+      data: { user: { id: 'inactivo-123' }, session: {} },
+      error: null,
+    })
+    const mockSignOut = vi.fn().mockResolvedValue({ error: null })
+    const mockSingle = vi.fn().mockResolvedValue({
+      data: { activo: false },
+      error: null,
+    })
+    const mockEq = vi.fn().mockReturnValue({ single: mockSingle })
+    const mockSelect = vi.fn().mockReturnValue({ eq: mockEq })
+    const mockFrom = vi.fn().mockReturnValue({ select: mockSelect })
+
+    vi.mocked(serverClient.createClient).mockResolvedValue({
+      auth: {
+        signInWithPassword: mockSignInWithPassword,
+        signOut: mockSignOut,
+      },
+      from: mockFrom,
+    } as unknown as Awaited<ReturnType<typeof serverClient.createClient>>)
+
+    const formData = new FormData()
+    formData.append('email', 'inactivo@siga.edu.co')
+    formData.append('password', 'ValidPassword123!')
+
+    const result = await loginAction(formData)
+
+    expect(result).toEqual({
+      success: false,
+      error: 'Su cuenta se encuentra inactiva. Por favor comuníquese con la administración.',
+    })
+    expect(mockSignOut).toHaveBeenCalled()
+  })
 })
