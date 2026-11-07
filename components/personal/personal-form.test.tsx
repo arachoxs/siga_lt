@@ -167,4 +167,39 @@ describe('PersonalForm', () => {
     expect((screen.getByLabelText(/apellidos/i) as HTMLInputElement).value).toBe('')
     expect((screen.getByLabelText(/correo electrónico/i) as HTMLInputElement).value).toBe('')
   })
+
+  it('muestra mensaje de alerta y conserva los datos ingresados cuando el servidor rechaza por duplicidad', async () => {
+    const { registerPersonalAction } = await import('@/features/personal/personal.actions')
+    vi.mocked(registerPersonalAction).mockResolvedValueOnce({
+      success: false,
+      error: 'El número de documento ya se encuentra registrado.',
+    })
+
+    render(<PersonalForm />)
+
+    // Diligenciar los campos
+    fireEvent.change(screen.getByLabelText(/tipo de documento/i), { target: { value: 'CC' } })
+    fireEvent.change(screen.getByLabelText(/número de documento/i), { target: { value: '1000000001' } })
+    fireEvent.change(screen.getByLabelText(/^nombres/i), { target: { value: 'Carlos' } })
+    fireEvent.change(screen.getByLabelText(/apellidos/i), { target: { value: 'Gómez' } })
+    fireEvent.change(screen.getByLabelText(/fecha de nacimiento/i), { target: { value: '1990-05-15' } })
+    fireEvent.change(screen.getByLabelText(/género/i), { target: { value: 'MASCULINO' } })
+    fireEvent.change(screen.getByLabelText(/departamento/i), { target: { value: 'Risaralda' } })
+    fireEvent.change(screen.getByLabelText(/ciudad de origen/i), { target: { value: 'Pereira' } })
+    fireEvent.change(screen.getByLabelText(/correo electrónico/i), { target: { value: 'colaborador@lucytejada.app' } })
+
+    // Enviar el formulario
+    fireEvent.click(screen.getByRole('button', { name: /vincular colaborador/i }))
+
+    // Debe mostrar la alerta con el mensaje de error del servidor
+    const alert = await screen.findByRole('alert')
+    expect(alert).toBeDefined()
+    expect(alert.textContent).toContain('El número de documento ya se encuentra registrado.')
+
+    // Los campos deben conservar la información ingresada por el usuario
+    expect((screen.getByLabelText(/número de documento/i) as HTMLInputElement).value).toBe('1000000001')
+    expect((screen.getByLabelText(/^nombres/i) as HTMLInputElement).value).toBe('Carlos')
+    expect((screen.getByLabelText(/apellidos/i) as HTMLInputElement).value).toBe('Gómez')
+    expect((screen.getByLabelText(/correo electrónico/i) as HTMLInputElement).value).toBe('colaborador@lucytejada.app')
+  })
 })
