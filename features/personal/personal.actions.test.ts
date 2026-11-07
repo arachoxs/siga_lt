@@ -1,9 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { registerPersonalAction } from './personal.actions'
 import * as adminClient from '@/lib/supabase/admin'
+import * as serverClient from '@/lib/supabase/server'
 
 vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: vi.fn(),
+}))
+
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: vi.fn(),
 }))
 
 interface UsuarioFilaBD {
@@ -39,17 +44,42 @@ function crearUsuarioFicticio(override: Partial<UsuarioFilaBD> = {}): UsuarioFil
   }
 }
 
+interface UsuarioSesionMock {
+  id: string
+  app_metadata?: {
+    rol?: string
+  }
+}
+
 function mockSupabase(estadoInicial: {
   usuarios?: UsuarioFilaBD[]
   authEmails?: string[]
   errorInsertUsuario?: { message: string } | null
   errorUpdateUserById?: { message: string } | null
+  usuarioActual?: UsuarioSesionMock | null
 } = {}) {
   const usuarios = estadoInicial.usuarios ?? []
   const authEmails = new Set(estadoInicial.authEmails ?? [])
   const errorInsertUsuario = estadoInicial.errorInsertUsuario ?? null
   const errorUpdateUserById = estadoInicial.errorUpdateUserById ?? null
+  const usuarioActual =
+    estadoInicial.usuarioActual !== undefined
+      ? estadoInicial.usuarioActual
+      : { id: 'superadmin-uuid', app_metadata: { rol: 'SUPERADMINISTRADOR' } }
   const inserciones: Record<string, unknown[]> = { usuario: [] }
+
+  const serverSupabaseMock = {
+    auth: {
+      getUser: vi.fn(async () => ({
+        data: { user: usuarioActual },
+        error: null,
+      })),
+    },
+  }
+
+  vi.mocked(serverClient.createClient).mockResolvedValue(
+    serverSupabaseMock as unknown as Awaited<ReturnType<typeof serverClient.createClient>>
+  )
 
   const supabaseMock = {
     from: vi.fn((table: string) => ({
@@ -279,5 +309,18 @@ describe('personal.actions (registerPersonalAction)', () => {
     expect(supabase.auth.admin.deleteUser).toHaveBeenCalledWith(
       'e7f8a9b0-1234-4cde-8901-abcdef123456'
     )
+  })
+
+  it('rechaza el registro cuando el usuario no está autenticado', async () => {
+    mockSupabase({
+      usuarioActual: null,
+    })
+
+    const result = await registerPersonalAction(datosValidos)
+
+    expect(result).toEqual({
+      success: false,
+      error: 'No tiene permisos para registrar personal interno.',
+    })
   })
 })
