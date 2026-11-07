@@ -48,41 +48,46 @@ export const personalService = {
     }
 
     // 3. Blindaje de seguridad: Asignar el rol inmutable en app_metadata
-    const { error: errorAppMeta } = await supabase.auth.admin.updateUserById(
-      authData.user.id,
-      {
-        app_metadata: {
-          rol: input.rol,
-        },
+    try {
+      const { error: errorAppMeta } = await supabase.auth.admin.updateUserById(
+        authData.user.id,
+        {
+          app_metadata: {
+            rol: input.rol,
+          },
+        }
+      )
+
+      if (errorAppMeta) {
+        throw new DomainError(
+          'Error al asignar el rol del colaborador.',
+          'ROLE_ASSIGNMENT_FAILED'
+        )
       }
-    )
 
-    if (errorAppMeta) {
-      throw new DomainError(
-        'Error al asignar el rol del colaborador.',
-        'ROLE_ASSIGNMENT_FAILED'
-      )
-    }
+      // 4. Insertar el perfil del colaborador en public.usuario (relación 1:1 con auth.users)
+      const { error: errorInsert } = await supabase.from('usuario').insert({
+        id_usuario: authData.user.id,
+        nombre_de_usuario: input.email.split('@')[0],
+        tipo_documento: input.tipo_documento,
+        numero_documento: input.numero_documento,
+        nombre: input.nombre,
+        apellidos: input.apellidos,
+        fecha_nacimiento: input.fecha_nacimiento,
+        genero: input.genero,
+        pais_origen: input.pais_origen,
+        ciudad_origen: input.ciudad_origen ?? null,
+      })
 
-    // 4. Insertar el perfil del colaborador en public.usuario (relación 1:1 con auth.users)
-    const { error: errorInsert } = await supabase.from('usuario').insert({
-      id_usuario: authData.user.id,
-      nombre_de_usuario: input.email.split('@')[0],
-      tipo_documento: input.tipo_documento,
-      numero_documento: input.numero_documento,
-      nombre: input.nombre,
-      apellidos: input.apellidos,
-      fecha_nacimiento: input.fecha_nacimiento,
-      genero: input.genero,
-      pais_origen: input.pais_origen,
-      ciudad_origen: input.ciudad_origen ?? null,
-    })
-
-    if (errorInsert) {
-      throw new DomainError(
-        'Error al registrar el perfil del colaborador en la base de datos.',
-        'PROFILE_CREATION_FAILED'
-      )
+      if (errorInsert) {
+        throw new DomainError(
+          'Error al registrar el perfil del colaborador en la base de datos.',
+          'PROFILE_CREATION_FAILED'
+        )
+      }
+    } catch (error) {
+      await supabase.auth.admin.deleteUser(authData.user.id).catch(() => {})
+      throw error
     }
 
     return { success: true }
