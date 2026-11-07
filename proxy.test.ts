@@ -4,6 +4,7 @@ import { type User } from '@supabase/supabase-js'
 import { proxy } from './proxy'
 import { updateSession } from '@/lib/supabase/middleware'
 import { accessService } from '@/features/access/access.service'
+import { personalService } from '@/features/personal/personal.service'
 
 vi.mock('@/lib/supabase/middleware', () => ({
   updateSession: vi.fn(),
@@ -12,6 +13,12 @@ vi.mock('@/lib/supabase/middleware', () => ({
 vi.mock('@/features/access/access.service', () => ({
   accessService: {
     evaluateRequest: vi.fn(),
+  },
+}))
+
+vi.mock('@/features/personal/personal.service', () => ({
+  personalService: {
+    obtenerEstadoUsuario: vi.fn().mockResolvedValue(true),
   },
 }))
 
@@ -96,6 +103,46 @@ describe('proxy (root orchestrator)', () => {
 
     expect(result.headers.get('x-middleware-rewrite')).toBe('http://localhost:3000/panel-admin')
     expect(result.cookies.get('session-token')?.value).toBe('admin-token')
+  })
+
+  it('invalida la sesión activa y revoca el acceso si el usuario en sesión figura inactivo en base de datos', async () => {
+    const fakeResponse = NextResponse.next()
+    fakeResponse.cookies.set('session-token', 'admin-inactivo')
+    const mockSignOut = vi.fn().mockResolvedValue({ error: null })
+    const fakeSupabase = {
+      auth: {
+        signOut: mockSignOut,
+      },
+    }
+
+    vi.mocked(updateSession).mockResolvedValue({
+      user: {
+        id: 'admin-inactivo-id',
+        app_metadata: { rol: 'ADMINISTRATIVO' },
+      } as unknown as User,
+      response: fakeResponse,
+      supabase: fakeSupabase as any,
+    })
+
+    vi.mocked(personalService.obtenerEstadoUsuario).mockResolvedValue(false)
+
+    vi.mocked(accessService.evaluateRequest).mockReturnValue({
+      action: 'redirect',
+      destination: '/login',
+    })
+
+    const request = new NextRequest(new URL('http://localhost:3000/panel'))
+    const result = await proxy(request)
+
+    expect(personalService.obtenerEstadoUsuario).toHaveBeenCalledWith(fakeSupabase, 'admin-inactivo-id')
+    expect(mockSignOut).toHaveBeenCalled()
+    expect(accessService.evaluateRequest).toHaveBeenCalledWith({
+      pathname: '/panel',
+      isAuthenticated: false,
+      role: null,
+    })
+    expect(result.status).toBe(307)
+    expect(result.headers.get('location')).toBe('http://localhost:3000/login')
   })
 })
 
