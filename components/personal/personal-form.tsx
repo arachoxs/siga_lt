@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,12 +10,14 @@ import { registerPersonalAction } from "@/features/personal/personal.actions";
 import { GraduationCap, ShieldCheck } from "@phosphor-icons/react";
 
 export function PersonalForm() {
+  const formRef = useRef<HTMLFormElement>(null);
   const [rolSeleccionado, setRolSeleccionado] = useState<"EDUCADOR" | "ADMINISTRATIVO">("EDUCADOR");
   const [paisSeleccionado, setPaisSeleccionado] = useState("Colombia");
   const [departamentoSeleccionado, setDepartamentoSeleccionado] = useState("");
   const [ciudadSeleccionada, setCiudadSeleccionada] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [serverError, setServerError] = useState<string | null>(null);
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 
   const selectClassName =
@@ -130,6 +132,13 @@ export function PersonalForm() {
         if (response.fieldErrors) {
           setFieldErrors(response.fieldErrors);
         }
+      } else {
+        setSuccessMessage("Colaborador vinculado con éxito. Se ha enviado la invitación al correo electrónico institucional.");
+        formRef.current?.reset();
+        setDepartamentoSeleccionado("");
+        setCiudadSeleccionada("");
+        setRolSeleccionado("EDUCADOR");
+        setPaisSeleccionado("Colombia");
       }
     } finally {
       setIsPending(false);
@@ -137,7 +146,16 @@ export function PersonalForm() {
   }
 
   return (
-    <form className="space-y-5" noValidate onSubmit={handleSubmit}>
+    <form ref={formRef} className="space-y-5" noValidate onSubmit={handleSubmit}>
+      {successMessage && (
+        <div
+          role="status"
+          className="rounded-2xl border border-primary/20 bg-primary/10 p-3.5 text-sm text-primary font-medium"
+        >
+          {successMessage}
+        </div>
+      )}
+
       {serverError && (
         <div
           role="alert"
