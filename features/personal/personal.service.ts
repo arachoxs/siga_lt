@@ -3,7 +3,19 @@ import { DomainError } from '@/lib/errors'
 import { RegisterPersonalInput } from './personal.schemas'
 
 export const personalService = {
-  async registerPersonal(supabase: SupabaseClient, input: RegisterPersonalInput) {
+  async registerPersonal(
+    supabase: SupabaseClient,
+    input: RegisterPersonalInput,
+    rolEjecutor?: string
+  ) {
+    // 0. Validar permisos del ejecutor (HU-01 / CAR-09)
+    if (rolEjecutor !== 'SUPERADMINISTRADOR') {
+      throw new DomainError(
+        'No tiene permisos para registrar personal interno.',
+        'FORBIDDEN'
+      )
+    }
+
     // 1. Validar que no exista un usuario con el mismo documento en la tabla public.usuario
     const { data: usuarioExistente } = await supabase
       .from('usuario')

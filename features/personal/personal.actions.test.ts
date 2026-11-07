@@ -44,34 +44,29 @@ function crearUsuarioFicticio(override: Partial<UsuarioFilaBD> = {}): UsuarioFil
   }
 }
 
-interface UsuarioSesionMock {
-  id: string
-  app_metadata?: {
-    rol?: string
-  }
-}
-
 function mockSupabase(estadoInicial: {
   usuarios?: UsuarioFilaBD[]
   authEmails?: string[]
   errorInsertUsuario?: { message: string } | null
   errorUpdateUserById?: { message: string } | null
-  usuarioActual?: UsuarioSesionMock | null
+  rolUsuarioActual?: string | null
 } = {}) {
   const usuarios = estadoInicial.usuarios ?? []
   const authEmails = new Set(estadoInicial.authEmails ?? [])
   const errorInsertUsuario = estadoInicial.errorInsertUsuario ?? null
   const errorUpdateUserById = estadoInicial.errorUpdateUserById ?? null
-  const usuarioActual =
-    estadoInicial.usuarioActual !== undefined
-      ? estadoInicial.usuarioActual
-      : { id: 'superadmin-uuid', app_metadata: { rol: 'SUPERADMINISTRADOR' } }
+  const rolUsuarioActual =
+    estadoInicial.rolUsuarioActual !== undefined
+      ? estadoInicial.rolUsuarioActual
+      : 'SUPERADMINISTRADOR'
   const inserciones: Record<string, unknown[]> = { usuario: [] }
 
   const serverSupabaseMock = {
     auth: {
       getUser: vi.fn(async () => ({
-        data: { user: usuarioActual },
+        data: {
+          user: rolUsuarioActual ? { app_metadata: { rol: rolUsuarioActual } } : null,
+        },
         error: null,
       })),
     },
@@ -313,7 +308,7 @@ describe('personal.actions (registerPersonalAction)', () => {
 
   it('rechaza el registro cuando el usuario no está autenticado', async () => {
     mockSupabase({
-      usuarioActual: null,
+      rolUsuarioActual: null,
     })
 
     const result = await registerPersonalAction(datosValidos)
@@ -321,6 +316,32 @@ describe('personal.actions (registerPersonalAction)', () => {
     expect(result).toEqual({
       success: false,
       error: 'No tiene permisos para registrar personal interno.',
+    })
+  })
+
+  it('rechaza el registro cuando el usuario autenticado no tiene rol SUPERADMINISTRADOR', async () => {
+    mockSupabase({
+      rolUsuarioActual: 'EDUCADOR',
+    })
+
+    const result = await registerPersonalAction(datosValidos)
+
+    expect(result).toEqual({
+      success: false,
+      error: 'No tiene permisos para registrar personal interno.',
+    })
+  })
+
+  it('permite el registro cuando el usuario autenticado tiene rol SUPERADMINISTRADOR', async () => {
+    mockSupabase({
+      rolUsuarioActual: 'SUPERADMINISTRADOR',
+    })
+
+    const result = await registerPersonalAction(datosValidos)
+
+    expect(result).toEqual({
+      success: true,
+      data: { success: true },
     })
   })
 })
