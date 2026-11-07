@@ -88,6 +88,10 @@ function mockSupabase(estadoInicial: {
           data: { user: {} },
           error: null,
         }),
+        deleteUser: vi.fn().mockResolvedValue({
+          data: { user: {} },
+          error: null,
+        }),
       },
     },
     _inserciones: inserciones,
@@ -214,6 +218,24 @@ describe('personal.actions (registerPersonalAction)', () => {
         pais_origen: 'Colombia',
         ciudad_origen: 'Pereira',
       })
+    )
+  })
+
+  it('elimina el usuario de auth si falla la asignación del rol en app_metadata', async () => {
+    const supabase = mockSupabase()
+    vi.mocked(supabase.auth.admin.updateUserById).mockResolvedValueOnce({
+      data: { user: null },
+      error: { message: 'Database error assigning role' } as any,
+    })
+
+    const result = await registerPersonalAction(datosValidos)
+
+    expect(result).toEqual({
+      success: false,
+      error: 'Error al asignar el rol del colaborador.',
+    })
+    expect(supabase.auth.admin.deleteUser).toHaveBeenCalledWith(
+      'e7f8a9b0-1234-4cde-8901-abcdef123456'
     )
   })
 })
