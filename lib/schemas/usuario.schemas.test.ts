@@ -84,7 +84,8 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
     })
     expect(extranjeroConNull.success).toBe(true)
 
-    const { ciudad_origen, ...sinPropiedadCiudad } = perfilValido
+    const sinPropiedadCiudad = { ...perfilValido }
+    delete (sinPropiedadCiudad as Record<string, unknown>).ciudad_origen
     const extranjeroSinPropiedad = perfilBaseSchema.safeParse({
       ...sinPropiedadCiudad,
       tipo_documento: 'PASAPORTE',
