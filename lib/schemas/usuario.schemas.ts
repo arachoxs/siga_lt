@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { paisSchema, municipioColombiaSchema } from './geografia.schemas'
 
 export const tipoDocumentoEnum = z
-  .string({ required_error: 'El tipo de documento es requerido' })
+  .string()
   .trim()
   .min(1, 'El tipo de documento es requerido')
   .refine((val) => ['CC', 'TI', 'CE', 'PASAPORTE', 'PEP', 'PPT', 'RC', 'OTRO'].includes(val), {
@@ -10,7 +10,7 @@ export const tipoDocumentoEnum = z
   })
 
 export const generoEnum = z
-  .string({ required_error: 'El género es requerido' })
+  .string()
   .trim()
   .min(1, 'El género es requerido')
   .refine((val) => ['MASCULINO', 'FEMENINO', 'OTRO'].includes(val), {
@@ -21,7 +21,7 @@ export type TipoDocumento = z.infer<typeof tipoDocumentoEnum>
 export type Genero = z.infer<typeof generoEnum>
 
 export const emailSchema = z
-  .string({ required_error: 'El correo electrónico es requerido' })
+  .string()
   .trim()
   .min(1, 'El correo electrónico es requerido')
   .max(255, 'El correo electrónico no puede exceder 255 caracteres')
@@ -31,23 +31,23 @@ export const perfilBaseSchema = z
   .object({
     tipo_documento: tipoDocumentoEnum,
     numero_documento: z
-      .string({ required_error: 'El número de documento es requerido' })
+      .string()
       .trim()
       .min(5, 'El número de documento debe tener al menos 5 caracteres')
       .max(15, 'El número de documento no puede exceder 15 caracteres')
       .regex(/^[a-zA-Z0-9-]+$/, 'El número de documento contiene caracteres no permitidos'),
     nombre: z
-      .string({ required_error: 'El nombre es requerido' })
+      .string()
       .trim()
       .min(1, 'El nombre es requerido')
       .max(100, 'El nombre no puede exceder 100 caracteres'),
     apellidos: z
-      .string({ required_error: 'Los apellidos son requeridos' })
+      .string()
       .trim()
       .min(1, 'Los apellidos son requeridos')
       .max(100, 'Los apellidos no pueden exceder 100 caracteres'),
     fecha_nacimiento: z
-      .string({ required_error: 'La fecha de nacimiento es requerida' })
+      .string()
       .trim()
       .min(1, 'La fecha de nacimiento es requerida')
       .regex(/^\d{4}-\d{2}-\d{2}$/, 'La fecha de nacimiento debe ser válida')

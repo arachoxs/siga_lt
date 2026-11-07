@@ -7,7 +7,7 @@ export const PAISES_VALIDOS: readonly string[] = paisesData as string[]
 export const PAISES_SET: ReadonlySet<string> = new Set(PAISES_VALIDOS)
 
 export const paisSchema = z
-  .string({ required_error: 'El país es requerido' })
+  .string()
   .trim()
   .min(1, 'El país es requerido')
   .refine((val) => PAISES_SET.has(val), { message: 'País no válido' })
@@ -28,7 +28,7 @@ export const MUNICIPIOS_COLOMBIA: readonly string[] = Array.from(
 export const MUNICIPIOS_COLOMBIA_SET: ReadonlySet<string> = new Set(MUNICIPIOS_COLOMBIA)
 
 export const municipioColombiaSchema = z
-  .string({ required_error: 'El municipio es requerido' })
+  .string()
   .trim()
   .min(1, 'El municipio es requerido')
   .refine((val) => MUNICIPIOS_COLOMBIA_SET.has(val), {
