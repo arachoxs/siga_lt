@@ -93,7 +93,7 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
     expect(extranjeroSinPropiedad.success).toBe(true)
   })
 
-  it('rechaza numero_documento vacío, mayor a 30 caracteres o con caracteres no permitidos', () => {
+  it('rechaza numero_documento menor a 5 caracteres, mayor a 15 caracteres o con caracteres no permitidos', () => {
     const vacio = perfilBaseSchema.safeParse({
       ...perfilValido,
       numero_documento: '',
@@ -103,9 +103,18 @@ describe('usuario.schemas (perfilBaseSchema)', () => {
       expect(vacio.error.flatten().fieldErrors.numero_documento).toBeDefined()
     }
 
+    const muyCorto = perfilBaseSchema.safeParse({
+      ...perfilValido,
+      numero_documento: '1234',
+    })
+    expect(muyCorto.success).toBe(false)
+    if (!muyCorto.success) {
+      expect(muyCorto.error.flatten().fieldErrors.numero_documento).toBeDefined()
+    }
+
     const muyLargo = perfilBaseSchema.safeParse({
       ...perfilValido,
-      numero_documento: '1234567890123456789012345678901',
+      numero_documento: '1234567890123456',
     })
     expect(muyLargo.success).toBe(false)
     if (!muyLargo.success) {
