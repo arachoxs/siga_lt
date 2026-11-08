@@ -50,6 +50,7 @@ function mockSupabase(estadoInicial: {
   errorInsertUsuario?: { message: string } | null
   errorUpdateUserById?: { message: string } | null
   rolUsuarioActual?: string | null
+  idUsuarioActual?: string | null
 } = {}) {
   const usuarios = estadoInicial.usuarios ?? []
   const authEmails = new Set(estadoInicial.authEmails ?? [])
@@ -59,17 +60,34 @@ function mockSupabase(estadoInicial: {
     estadoInicial.rolUsuarioActual !== undefined
       ? estadoInicial.rolUsuarioActual
       : 'SUPERADMINISTRADOR'
+  const idUsuarioActual =
+    estadoInicial.idUsuarioActual !== undefined
+      ? estadoInicial.idUsuarioActual
+      : 'superadmin-sesion-id'
   const inserciones: Record<string, unknown[]> = { usuario: [] }
+
+  const mockUpdateEq = vi.fn().mockResolvedValue({ error: null })
+  const mockUpdate = vi.fn().mockReturnValue({ eq: mockUpdateEq })
 
   const serverSupabaseMock = {
     auth: {
       getUser: vi.fn(async () => ({
         data: {
-          user: rolUsuarioActual ? { app_metadata: { rol: rolUsuarioActual } } : null,
+          user: rolUsuarioActual
+            ? {
+                id: idUsuarioActual,
+                app_metadata: { rol: rolUsuarioActual },
+              }
+            : null,
         },
         error: null,
       })),
     },
+    from: vi.fn((table: string) => ({
+      update: mockUpdate,
+    })),
+    _mockUpdate: mockUpdate,
+    _mockUpdateEq: mockUpdateEq,
   }
 
   vi.mocked(serverClient.createClient).mockResolvedValue(
@@ -77,6 +95,7 @@ function mockSupabase(estadoInicial: {
   )
 
   const supabaseMock = {
+    server: serverSupabaseMock,
     from: vi.fn((table: string) => ({
       select: vi.fn(() => ({
         eq: vi.fn((field: string, value: unknown) => ({
@@ -349,20 +368,7 @@ describe('personal.actions (registerPersonalAction)', () => {
 describe('desactivarPersonalAction', () => {
   it('impide que un superadministrador desactive su propia cuenta de usuario', async () => {
     const superadminId = 'a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d'
-
-    vi.mocked(serverClient.createClient).mockResolvedValue({
-      auth: {
-        getUser: vi.fn().mockResolvedValue({
-          data: {
-            user: {
-              id: superadminId,
-              app_metadata: { rol: 'SUPERADMINISTRADOR' },
-            },
-          },
-          error: null,
-        }),
-      },
-    } as unknown as Awaited<ReturnType<typeof serverClient.createClient>>)
+    mockSupabase({ idUsuarioActual: superadminId })
 
     const result = await desactivarPersonalAction({ idUsuario: superadminId })
 
@@ -376,24 +382,7 @@ describe('desactivarPersonalAction', () => {
     const superadminId = 'a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d'
     const targetUserId = 'b2c3d4e5-f6a7-4b2c-9d3e-4f5a6b7c8d9e'
 
-    const mockEq = vi.fn().mockResolvedValue({ error: null })
-    const mockUpdate = vi.fn().mockReturnValue({ eq: mockEq })
-    const mockFrom = vi.fn().mockReturnValue({ update: mockUpdate })
-
-    vi.mocked(serverClient.createClient).mockResolvedValue({
-      auth: {
-        getUser: vi.fn().mockResolvedValue({
-          data: {
-            user: {
-              id: superadminId,
-              app_metadata: { rol: 'SUPERADMINISTRADOR' },
-            },
-          },
-          error: null,
-        }),
-      },
-      from: mockFrom,
-    } as unknown as Awaited<ReturnType<typeof serverClient.createClient>>)
+    const supabase = mockSupabase({ idUsuarioActual: superadminId })
 
     const result = await desactivarPersonalAction({ idUsuario: targetUserId })
 
@@ -401,9 +390,9 @@ describe('desactivarPersonalAction', () => {
       success: true,
       data: { success: true },
     })
-    expect(mockFrom).toHaveBeenCalledWith('usuario')
-    expect(mockUpdate).toHaveBeenCalledWith({ activo: false })
-    expect(mockEq).toHaveBeenCalledWith('id_usuario', targetUserId)
+    expect(supabase.server.from).toHaveBeenCalledWith('usuario')
+    expect(supabase.server._mockUpdate).toHaveBeenCalledWith({ activo: false })
+    expect(supabase.server._mockUpdateEq).toHaveBeenCalledWith('id_usuario', targetUserId)
   })
 
   it('valida la entrada y rechaza identificadores con formato no válido', async () => {
