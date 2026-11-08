@@ -27,7 +27,7 @@ describe('LoginForm', () => {
     fireEvent.click(submitButton)
 
     await waitFor(() => {
-      expect(screen.getByText(/ingrese un correo electrónico válido/i)).toBeDefined()
+      expect(screen.getByText(/el correo electrónico es requerido/i)).toBeDefined()
       expect(screen.getByText(/la contraseña es requerida/i)).toBeDefined()
     })
 

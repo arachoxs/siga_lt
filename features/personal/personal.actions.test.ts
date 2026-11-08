@@ -1,0 +1,347 @@
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { registerPersonalAction } from './personal.actions'
+import * as adminClient from '@/lib/supabase/admin'
+import * as serverClient from '@/lib/supabase/server'
+
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: vi.fn(),
+}))
+
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: vi.fn(),
+}))
+
+interface UsuarioFilaBD {
+  id_usuario: string
+  nombre_de_usuario: string
+  tipo_documento: string
+  numero_documento: string
+  nombre: string
+  apellidos: string
+  fecha_nacimiento: string
+  genero: string
+  pais_origen: string
+  ciudad_origen: string | null
+  activo: boolean
+  fecha_aceptacion_datos: string
+}
+
+function crearUsuarioFicticio(override: Partial<UsuarioFilaBD> = {}): UsuarioFilaBD {
+  return {
+    id_usuario: 'b3c4d5e6-7890-4abc-def1-234567890abc',
+    nombre_de_usuario: 'usuario.existente',
+    tipo_documento: 'CC',
+    numero_documento: '1000000001',
+    nombre: 'Carlos',
+    apellidos: 'Gómez',
+    fecha_nacimiento: '1995-04-12',
+    genero: 'MASCULINO',
+    pais_origen: 'Colombia',
+    ciudad_origen: 'Pereira',
+    activo: true,
+    fecha_aceptacion_datos: new Date().toISOString(),
+    ...override,
+  }
+}
+
+function mockSupabase(estadoInicial: {
+  usuarios?: UsuarioFilaBD[]
+  authEmails?: string[]
+  errorInsertUsuario?: { message: string } | null
+  errorUpdateUserById?: { message: string } | null
+  rolUsuarioActual?: string | null
+} = {}) {
+  const usuarios = estadoInicial.usuarios ?? []
+  const authEmails = new Set(estadoInicial.authEmails ?? [])
+  const errorInsertUsuario = estadoInicial.errorInsertUsuario ?? null
+  const errorUpdateUserById = estadoInicial.errorUpdateUserById ?? null
+  const rolUsuarioActual =
+    estadoInicial.rolUsuarioActual !== undefined
+      ? estadoInicial.rolUsuarioActual
+      : 'SUPERADMINISTRADOR'
+  const inserciones: Record<string, unknown[]> = { usuario: [] }
+
+  const serverSupabaseMock = {
+    auth: {
+      getUser: vi.fn(async () => ({
+        data: {
+          user: rolUsuarioActual ? { app_metadata: { rol: rolUsuarioActual } } : null,
+        },
+        error: null,
+      })),
+    },
+  }
+
+  vi.mocked(serverClient.createClient).mockResolvedValue(
+    serverSupabaseMock as unknown as Awaited<ReturnType<typeof serverClient.createClient>>
+  )
+
+  const supabaseMock = {
+    from: vi.fn((table: string) => ({
+      select: vi.fn(() => ({
+        eq: vi.fn((field: string, value: unknown) => ({
+          maybeSingle: vi.fn(async () => {
+            if (table === 'usuario') {
+              const row = usuarios.find((u) => u[field as keyof UsuarioFilaBD] === value)
+              return { data: row ?? null, error: null }
+            }
+            return { data: null, error: null }
+          }),
+        })),
+      })),
+      insert: vi.fn(async (payload: unknown) => {
+        if (table === 'usuario' && errorInsertUsuario) {
+          return { data: null, error: errorInsertUsuario }
+        }
+        inserciones[table].push(payload)
+        return { data: payload, error: null }
+      }),
+    })),
+    auth: {
+      admin: {
+        inviteUserByEmail: vi.fn(async (email: string) => {
+          if (authEmails.has(email)) {
+            return {
+              data: { user: null },
+              error: { message: 'A user with this email address has already been registered' },
+            }
+          }
+          return {
+            data: {
+              user: {
+                id: 'e7f8a9b0-1234-4cde-8901-abcdef123456',
+                email,
+              },
+            },
+            error: null,
+          }
+        }),
+        updateUserById: vi.fn(async () => {
+          if (errorUpdateUserById) {
+            return { data: { user: null }, error: errorUpdateUserById }
+          }
+          return { data: { user: {} }, error: null }
+        }),
+        deleteUser: vi.fn().mockResolvedValue({
+          data: { user: {} },
+          error: null,
+        }),
+      },
+    },
+    _inserciones: inserciones,
+  }
+
+  vi.mocked(adminClient.createAdminClient).mockReturnValue(
+    supabaseMock as unknown as ReturnType<typeof adminClient.createAdminClient>
+  )
+
+  return supabaseMock
+}
+
+describe('personal.actions (registerPersonalAction)', () => {
+  const datosValidos = {
+    tipo_documento: 'CC',
+    numero_documento: '1000000001',
+    nombre: 'Carlos',
+    apellidos: 'Gómez',
+    fecha_nacimiento: '1995-04-12',
+    genero: 'MASCULINO',
+    pais_origen: 'Colombia',
+    ciudad_origen: 'Pereira',
+    email: 'carlos.gomez@siga.edu.co',
+    rol: 'EDUCADOR',
+  }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('rechaza la vinculación cuando los datos requeridos son inválidos o incompletos', async () => {
+    const formData = new FormData()
+    formData.append('email', 'correo-no-valido')
+    formData.append('rol', 'ROL_NO_PERMITIDO')
+
+    const result = await registerPersonalAction(formData)
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.fieldErrors).toBeDefined()
+      expect(result.fieldErrors?.tipo_documento).toBeDefined()
+      expect(result.fieldErrors?.numero_documento).toBeDefined()
+      expect(result.fieldErrors?.nombre).toBeDefined()
+      expect(result.fieldErrors?.apellidos).toBeDefined()
+      expect(result.fieldErrors?.fecha_nacimiento).toBeDefined()
+      expect(result.fieldErrors?.genero).toBeDefined()
+      expect(result.fieldErrors?.pais_origen).toBeDefined()
+      expect(result.fieldErrors?.email).toBeDefined()
+      expect(result.fieldErrors?.rol).toBeDefined()
+    }
+  })
+
+  it('rechaza la vinculación cuando el número de documento ya existe', async () => {
+    mockSupabase({
+      usuarios: [crearUsuarioFicticio({ numero_documento: datosValidos.numero_documento })],
+    })
+
+    const result = await registerPersonalAction(datosValidos)
+
+    expect(result).toEqual({
+      success: false,
+      error: 'El número de documento ya se encuentra registrado.',
+    })
+  })
+
+  it('rechaza la vinculación cuando el correo electrónico ya existe', async () => {
+    mockSupabase({
+      authEmails: [datosValidos.email],
+    })
+
+    const result = await registerPersonalAction(datosValidos)
+
+    expect(result).toEqual({
+      success: false,
+      error: 'El correo electrónico ya se encuentra registrado.',
+    })
+  })
+
+  it('envía invitación por correo y registra al colaborador en base de datos cuando los datos son válidos', async () => {
+    const supabase = mockSupabase({
+      usuarios: [],
+      authEmails: [],
+    })
+
+    const result = await registerPersonalAction(datosValidos)
+
+    expect(result).toEqual({
+      success: true,
+      data: { success: true },
+    })
+
+    // 1. Debe haber invitado al colaborador por correo
+    expect(supabase.auth.admin.inviteUserByEmail).toHaveBeenCalledWith(
+      'carlos.gomez@siga.edu.co',
+      expect.objectContaining({
+        data: {
+          nombre: 'Carlos',
+          apellidos: 'Gómez',
+        },
+      })
+    )
+
+    // 2. Debe haber asignado el rol en app_metadata
+    expect(supabase.auth.admin.updateUserById).toHaveBeenCalledWith(
+      'e7f8a9b0-1234-4cde-8901-abcdef123456',
+      {
+        app_metadata: {
+          rol: 'EDUCADOR',
+        },
+      }
+    )
+
+    // 3. Debe haber insertado el registro en la tabla usuario
+    expect(supabase._inserciones.usuario).toHaveLength(1)
+    expect(supabase._inserciones.usuario[0]).toEqual(
+      expect.objectContaining({
+        id_usuario: 'e7f8a9b0-1234-4cde-8901-abcdef123456',
+        tipo_documento: 'CC',
+        numero_documento: '1000000001',
+        nombre: 'Carlos',
+        apellidos: 'Gómez',
+        fecha_nacimiento: '1995-04-12',
+        genero: 'MASCULINO',
+        pais_origen: 'Colombia',
+        ciudad_origen: 'Pereira',
+      })
+    )
+  })
+
+  it('elimina el usuario de auth si falla la asignación del rol en app_metadata', async () => {
+    const supabase = mockSupabase({
+      errorUpdateUserById: { message: 'Database error assigning role' },
+    })
+
+    const result = await registerPersonalAction(datosValidos)
+
+    expect(result).toEqual({
+      success: false,
+      error: 'Error al asignar el rol del colaborador.',
+    })
+    expect(supabase.auth.admin.deleteUser).toHaveBeenCalledWith(
+      'e7f8a9b0-1234-4cde-8901-abcdef123456'
+    )
+  })
+
+  it('elimina el usuario de auth si falla la inserción del perfil en la tabla usuario', async () => {
+    const supabase = mockSupabase({
+      errorInsertUsuario: { message: 'Database constraint violation' },
+    })
+
+    const result = await registerPersonalAction(datosValidos)
+
+    expect(result).toEqual({
+      success: false,
+      error: 'Error al registrar el perfil del colaborador en la base de datos.',
+    })
+    expect(supabase.auth.admin.deleteUser).toHaveBeenCalledWith(
+      'e7f8a9b0-1234-4cde-8901-abcdef123456'
+    )
+  })
+
+  it('propaga el error original de inserción incluso si la eliminación compensatoria en auth falla', async () => {
+    const supabase = mockSupabase({
+      errorInsertUsuario: { message: 'Database constraint violation' },
+    })
+    vi.mocked(supabase.auth.admin.deleteUser).mockRejectedValueOnce(
+      new Error('Auth service network drop during rollback')
+    )
+
+    const result = await registerPersonalAction(datosValidos)
+
+    expect(result).toEqual({
+      success: false,
+      error: 'Error al registrar el perfil del colaborador en la base de datos.',
+    })
+    expect(supabase.auth.admin.deleteUser).toHaveBeenCalledWith(
+      'e7f8a9b0-1234-4cde-8901-abcdef123456'
+    )
+  })
+
+  it('rechaza el registro cuando el usuario no está autenticado', async () => {
+    mockSupabase({
+      rolUsuarioActual: null,
+    })
+
+    const result = await registerPersonalAction(datosValidos)
+
+    expect(result).toEqual({
+      success: false,
+      error: 'No tiene permisos para registrar personal interno.',
+    })
+  })
+
+  it('rechaza el registro cuando el usuario autenticado no tiene rol SUPERADMINISTRADOR', async () => {
+    mockSupabase({
+      rolUsuarioActual: 'EDUCADOR',
+    })
+
+    const result = await registerPersonalAction(datosValidos)
+
+    expect(result).toEqual({
+      success: false,
+      error: 'No tiene permisos para registrar personal interno.',
+    })
+  })
+
+  it('permite el registro cuando el usuario autenticado tiene rol SUPERADMINISTRADOR', async () => {
+    mockSupabase({
+      rolUsuarioActual: 'SUPERADMINISTRADOR',
+    })
+
+    const result = await registerPersonalAction(datosValidos)
+
+    expect(result).toEqual({
+      success: true,
+      data: { success: true },
+    })
+  })
+})
