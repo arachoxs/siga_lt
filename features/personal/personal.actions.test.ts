@@ -371,4 +371,38 @@ describe('desactivarPersonalAction', () => {
       error: 'No puedes desactivar tu propia cuenta de usuario.',
     })
   })
+
+  it('actualiza el estado de la cuenta a inactiva cuando el identificador es válido y corresponde a otro usuario', async () => {
+    const superadminId = 'a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d'
+    const targetUserId = 'b2c3d4e5-f6a7-4b2c-9d3e-4f5a6b7c8d9e'
+
+    const mockEq = vi.fn().mockResolvedValue({ error: null })
+    const mockUpdate = vi.fn().mockReturnValue({ eq: mockEq })
+    const mockFrom = vi.fn().mockReturnValue({ update: mockUpdate })
+
+    vi.mocked(serverClient.createClient).mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: {
+            user: {
+              id: superadminId,
+              app_metadata: { rol: 'SUPERADMINISTRADOR' },
+            },
+          },
+          error: null,
+        }),
+      },
+      from: mockFrom,
+    } as unknown as Awaited<ReturnType<typeof serverClient.createClient>>)
+
+    const result = await desactivarPersonalAction({ idUsuario: targetUserId })
+
+    expect(result).toEqual({
+      success: true,
+      data: { success: true },
+    })
+    expect(mockFrom).toHaveBeenCalledWith('usuario')
+    expect(mockUpdate).toHaveBeenCalledWith({ activo: false })
+    expect(mockEq).toHaveBeenCalledWith('id_usuario', targetUserId)
+  })
 })
