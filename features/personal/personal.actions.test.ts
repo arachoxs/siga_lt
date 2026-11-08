@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { registerPersonalAction } from './personal.actions'
+import { registerPersonalAction, desactivarPersonalAction } from './personal.actions'
 import * as adminClient from '@/lib/supabase/admin'
 import * as serverClient from '@/lib/supabase/server'
 
@@ -342,6 +342,33 @@ describe('personal.actions (registerPersonalAction)', () => {
     expect(result).toEqual({
       success: true,
       data: { success: true },
+    })
+  })
+})
+
+describe('desactivarPersonalAction', () => {
+  it('impide que un superadministrador desactive su propia cuenta de usuario', async () => {
+    const superadminId = 'a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d'
+
+    vi.mocked(serverClient.createClient).mockResolvedValue({
+      auth: {
+        getUser: vi.fn().mockResolvedValue({
+          data: {
+            user: {
+              id: superadminId,
+              app_metadata: { rol: 'SUPERADMINISTRADOR' },
+            },
+          },
+          error: null,
+        }),
+      },
+    } as unknown as Awaited<ReturnType<typeof serverClient.createClient>>)
+
+    const result = await desactivarPersonalAction({ idUsuario: superadminId })
+
+    expect(result).toEqual({
+      success: false,
+      error: 'No puedes desactivar tu propia cuenta de usuario.',
     })
   })
 })
