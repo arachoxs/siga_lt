@@ -123,4 +123,18 @@ export const personalService = {
 
     return Boolean(data.activo);
   },
+
+  async desactivarPersonal(
+    supabase: SupabaseClient,
+    params: { idUsuario: string; idUsuarioSesion?: string }
+  ) {
+    if (params.idUsuario === params.idUsuarioSesion) {
+      throw new DomainError(
+        "No puedes desactivar tu propia cuenta de usuario.",
+        "CANNOT_DEACTIVATE_SELF"
+      );
+    }
+
+    return { success: true };
+  },
 };

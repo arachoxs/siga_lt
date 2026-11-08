@@ -55,3 +55,9 @@ export const registerPersonalSchema = perfilBaseSchema
   })
 
 export type RegisterPersonalInput = z.infer<typeof registerPersonalSchema>
+
+export const desactivarPersonalSchema = z.object({
+  idUsuario: z.string().uuid({ message: 'El identificador de usuario debe ser un UUID válido' }),
+})
+
+export type DesactivarPersonalInput = z.infer<typeof desactivarPersonalSchema>
