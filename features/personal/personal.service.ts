@@ -135,6 +135,18 @@ export const personalService = {
       );
     }
 
+    const { error } = await supabase
+      .from("usuario")
+      .update({ activo: false })
+      .eq("id_usuario", params.idUsuario);
+
+    if (error) {
+      throw new DomainError(
+        "Error al desactivar la cuenta del colaborador.",
+        "DEACTIVATE_USER_FAILED"
+      );
+    }
+
     return { success: true };
   },
 };
