@@ -405,4 +405,14 @@ describe('desactivarPersonalAction', () => {
     expect(mockUpdate).toHaveBeenCalledWith({ activo: false })
     expect(mockEq).toHaveBeenCalledWith('id_usuario', targetUserId)
   })
+
+  it('valida la entrada y rechaza identificadores con formato no válido', async () => {
+    const result = await desactivarPersonalAction({ idUsuario: 'no-es-un-uuid' })
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.fieldErrors).toBeDefined()
+      expect(result.fieldErrors?.idUsuario).toBeDefined()
+    }
+  })
 })
