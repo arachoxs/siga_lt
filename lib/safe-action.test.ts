@@ -1,7 +1,17 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { z } from 'zod'
-import { createAction } from './safe-action'
+import { createAction, createAdminAction } from './safe-action'
 import { DomainError } from './errors'
+import * as serverClient from '@/lib/supabase/server'
+import * as adminClient from '@/lib/supabase/admin'
+
+vi.mock('@/lib/supabase/server', () => ({
+  createClient: vi.fn(),
+}))
+
+vi.mock('@/lib/supabase/admin', () => ({
+  createAdminClient: vi.fn(),
+}))
 
 describe('createAction pipeline', () => {
   it('retorna error de validación cuando los datos no cumplen con el schema', async () => {
@@ -92,6 +102,34 @@ describe('createAction pipeline', () => {
     expect(result).toEqual({
       success: true,
       data: { greeting: 'Hola Juan' },
+    })
+  })
+})
+
+describe('createAdminAction pipeline', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('rechaza la acción con error cuando no hay sesión de usuario activa', async () => {
+    vi.mocked(serverClient.createClient).mockResolvedValue({
+      auth: {
+        getUser: vi.fn(async () => ({
+          data: { user: null },
+          error: null,
+        })),
+      },
+    } as unknown as Awaited<ReturnType<typeof serverClient.createClient>>)
+
+    const adminAction = createAdminAction({
+      handler: async () => 'ok',
+    })
+
+    const result = await adminAction({})
+
+    expect(result).toEqual({
+      success: false,
+      error: 'Sesión no válida o expirada.',
     })
   })
 })
