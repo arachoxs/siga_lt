@@ -1,7 +1,7 @@
 import { SupabaseClient } from '@supabase/supabase-js'
 import { DomainError } from '@/lib/errors'
 import { LoginInput } from './auth.schemas'
-import { personalService } from '@/features/personal/personal.service'
+import { accessService } from '@/features/access/access.service'
 
 export const authService = {
   async signInWithPassword(supabase: SupabaseClient, credentials: LoginInput) {
@@ -14,7 +14,7 @@ export const authService = {
       )
     }
 
-    const estaActivo = await personalService.obtenerEstadoUsuario(supabase, data.user.id)
+    const estaActivo = await accessService.esUsuarioActivo(supabase, data.user.id)
 
     if (!estaActivo) {
       await supabase.auth.signOut()

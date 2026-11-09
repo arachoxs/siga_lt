@@ -4,7 +4,6 @@ import { type SupabaseClient, type User } from "@supabase/supabase-js";
 import { proxy } from "./proxy";
 import { updateSession } from "@/lib/supabase/middleware";
 import { accessService } from "@/features/access/access.service";
-import { personalService } from "@/features/personal/personal.service";
 
 vi.mock("@/lib/supabase/middleware", () => ({
   updateSession: vi.fn(),
@@ -13,12 +12,7 @@ vi.mock("@/lib/supabase/middleware", () => ({
 vi.mock("@/features/access/access.service", () => ({
   accessService: {
     evaluateRequest: vi.fn(),
-  },
-}));
-
-vi.mock("@/features/personal/personal.service", () => ({
-  personalService: {
-    obtenerEstadoUsuario: vi.fn().mockResolvedValue(true),
+    esUsuarioActivo: vi.fn().mockResolvedValue(true),
   },
 }));
 
@@ -135,7 +129,7 @@ describe("proxy (root orchestrator)", () => {
       supabase: fakeSupabase,
     });
 
-    vi.mocked(personalService.obtenerEstadoUsuario).mockResolvedValue(false);
+    vi.mocked(accessService.esUsuarioActivo).mockResolvedValue(false);
 
     vi.mocked(accessService.evaluateRequest).mockReturnValue({
       action: "redirect",
@@ -145,7 +139,7 @@ describe("proxy (root orchestrator)", () => {
     const request = new NextRequest(new URL("http://localhost:3000/panel"));
     const result = await proxy(request);
 
-    expect(personalService.obtenerEstadoUsuario).toHaveBeenCalledWith(
+    expect(accessService.esUsuarioActivo).toHaveBeenCalledWith(
       fakeSupabase,
       "admin-inactivo-id",
     );

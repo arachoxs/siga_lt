@@ -1,7 +1,6 @@
 import { NextResponse, type NextRequest } from 'next/server'
 import { updateSession } from '@/lib/supabase/middleware'
 import { accessService } from '@/features/access/access.service'
-import { personalService } from '@/features/personal/personal.service'
 
 /**
  * Orquestador principal de Next.js:
@@ -14,7 +13,7 @@ export async function proxy(request: NextRequest) {
 
   let user = initialUser
   if (user && supabase) {
-    const estaActivo = await personalService.obtenerEstadoUsuario(supabase, user.id)
+    const estaActivo = await accessService.esUsuarioActivo(supabase, user.id)
     if (!estaActivo) {
       await supabase.auth.signOut()
       user = null
