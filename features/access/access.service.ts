@@ -5,6 +5,7 @@ import {
   AccessDecision,
   ROUTE_POLICIES,
   esRolUsuario,
+  RolUsuario,
 } from './access.schemas'
 
 // Servicio puro de evaluación de acceso: cero dependencias de Next.js y Supabase
@@ -53,6 +54,10 @@ export const accessService = {
       .single()
 
     return Boolean(data?.activo)
+  },
+
+  verificarRol(rol: unknown, rolesPermitidos: RolUsuario[]): void {
+    return
   },
 
   esSuperAdmin(
