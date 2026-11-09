@@ -132,4 +132,34 @@ describe('createAdminAction pipeline', () => {
       error: 'Sesión no válida o expirada.',
     })
   })
+
+  it('rechaza la acción con error cuando el usuario no tiene rol SUPERADMINISTRADOR', async () => {
+    vi.mocked(serverClient.createClient).mockResolvedValue({
+      auth: {
+        getUser: vi.fn(async () => ({
+          data: {
+            user: {
+              id: 'user-educador-id',
+              app_metadata: { rol: 'EDUCADOR' },
+            },
+          },
+          error: null,
+        })),
+      },
+    } as unknown as Awaited<ReturnType<typeof serverClient.createClient>>)
+
+    const handlerMock = vi.fn().mockResolvedValue('ok')
+    const adminAction = createAdminAction({
+      errorMessage: 'Permisos insuficientes para esta operación.',
+      handler: handlerMock,
+    })
+
+    const result = await adminAction({})
+
+    expect(result).toEqual({
+      success: false,
+      error: 'Permisos insuficientes para esta operación.',
+    })
+    expect(handlerMock).not.toHaveBeenCalled()
+  })
 })
