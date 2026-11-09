@@ -4,6 +4,7 @@ import { type SupabaseClient, type User } from "@supabase/supabase-js";
 import { proxy } from "./proxy";
 import { updateSession } from "@/lib/supabase/middleware";
 import { accessService } from "@/features/access/access.service";
+import { AccessDecision } from "@/features/access/access.schemas";
 
 vi.mock("@/lib/supabase/middleware", () => ({
   updateSession: vi.fn(),
@@ -12,11 +13,59 @@ vi.mock("@/lib/supabase/middleware", () => ({
 vi.mock("@/features/access/access.service", () => ({
   accessService: {
     evaluateRequest: vi.fn(),
-    esUsuarioActivo: vi.fn().mockResolvedValue(true),
+    esUsuarioActivo: vi.fn(),
   },
 }));
 
-const defaultSupabase = {} as unknown as SupabaseClient;
+interface MockSessionConfig {
+  user?: Partial<User> | null;
+  role?: string | null;
+  cookies?: Record<string, string>;
+  estaActivo?: boolean;
+}
+
+function mockEntorno(config: MockSessionConfig = {}) {
+  const fakeResponse = NextResponse.next();
+  if (config.cookies) {
+    Object.entries(config.cookies).forEach(([key, value]) => {
+      fakeResponse.cookies.set(key, value);
+    });
+  }
+
+  const mockSignOut = vi.fn().mockResolvedValue({ error: null });
+  const mockSupabase = {
+    auth: { signOut: mockSignOut },
+  } as unknown as SupabaseClient;
+
+  const user =
+    config.user === null
+      ? null
+      : ({
+          id: config.user?.id ?? "user-1",
+          app_metadata: { rol: config.role ?? "SUPERADMINISTRADOR" },
+          ...config.user,
+        } as unknown as User);
+
+  vi.mocked(updateSession).mockResolvedValue({
+    user,
+    response: fakeResponse,
+    supabase: mockSupabase,
+  });
+
+  vi.mocked(accessService.esUsuarioActivo).mockResolvedValue(
+    config.estaActivo ?? true,
+  );
+
+  return {
+    mockSupabase,
+    mockSignOut,
+    fakeResponse,
+  };
+}
+
+function mockDecision(decision: AccessDecision) {
+  vi.mocked(accessService.evaluateRequest).mockReturnValue(decision);
+}
 
 describe("proxy (root orchestrator)", () => {
   beforeEach(() => {
@@ -24,21 +73,12 @@ describe("proxy (root orchestrator)", () => {
   });
 
   it("extrae usuario y rol de updateSession y permite acceso retornando la respuesta de sesión", async () => {
-    const fakeResponse = NextResponse.next();
-    fakeResponse.cookies.set("test-cookie", "test-value");
-
-    vi.mocked(updateSession).mockResolvedValue({
-      user: {
-        id: "user-123",
-        app_metadata: { rol: "SUPERADMINISTRADOR" },
-      } as unknown as User,
-      response: fakeResponse,
-      supabase: defaultSupabase,
+    mockEntorno({
+      user: { id: "user-123" },
+      role: "SUPERADMINISTRADOR",
+      cookies: { "test-cookie": "test-value" },
     });
-
-    vi.mocked(accessService.evaluateRequest).mockReturnValue({
-      action: "allow",
-    });
+    mockDecision({ action: "allow" });
 
     const request = new NextRequest(new URL("http://localhost:3000/"));
     const result = await proxy(request);
@@ -54,19 +94,11 @@ describe("proxy (root orchestrator)", () => {
   });
 
   it("aplica redirect preservando cookies cuando accessService retorna redirect", async () => {
-    const fakeResponse = NextResponse.next();
-    fakeResponse.cookies.set("session-token", "abc-123");
-
-    vi.mocked(updateSession).mockResolvedValue({
+    mockEntorno({
       user: null,
-      response: fakeResponse,
-      supabase: defaultSupabase,
+      cookies: { "session-token": "abc-123" },
     });
-
-    vi.mocked(accessService.evaluateRequest).mockReturnValue({
-      action: "redirect",
-      destination: "/login",
-    });
+    mockDecision({ action: "redirect", destination: "/login" });
 
     const request = new NextRequest(
       new URL("http://localhost:3000/panel?filtro=activos"),
@@ -84,22 +116,12 @@ describe("proxy (root orchestrator)", () => {
   });
 
   it("aplica rewrite preservando cookies cuando accessService retorna rewrite", async () => {
-    const fakeResponse = NextResponse.next();
-    fakeResponse.cookies.set("session-token", "admin-token");
-
-    vi.mocked(updateSession).mockResolvedValue({
-      user: {
-        id: "admin-1",
-        app_metadata: { rol: "SUPERADMINISTRADOR" },
-      } as unknown as User,
-      response: fakeResponse,
-      supabase: defaultSupabase,
+    mockEntorno({
+      user: { id: "admin-1" },
+      role: "SUPERADMINISTRADOR",
+      cookies: { "session-token": "admin-token" },
     });
-
-    vi.mocked(accessService.evaluateRequest).mockReturnValue({
-      action: "rewrite",
-      destination: "/panel-admin",
-    });
+    mockDecision({ action: "rewrite", destination: "/panel-admin" });
 
     const request = new NextRequest(new URL("http://localhost:3000/panel"));
     const result = await proxy(request);
@@ -111,36 +133,19 @@ describe("proxy (root orchestrator)", () => {
   });
 
   it("invalida la sesión activa y revoca el acceso si el usuario en sesión figura inactivo en base de datos", async () => {
-    const fakeResponse = NextResponse.next();
-    fakeResponse.cookies.set("session-token", "admin-inactivo");
-    const mockSignOut = vi.fn().mockResolvedValue({ error: null });
-    const fakeSupabase = {
-      auth: {
-        signOut: mockSignOut,
-      },
-    } as unknown as SupabaseClient;
-
-    vi.mocked(updateSession).mockResolvedValue({
-      user: {
-        id: "admin-inactivo-id",
-        app_metadata: { rol: "ADMINISTRATIVO" },
-      } as unknown as User,
-      response: fakeResponse,
-      supabase: fakeSupabase,
+    const { mockSupabase, mockSignOut } = mockEntorno({
+      user: { id: "admin-inactivo-id" },
+      role: "ADMINISTRATIVO",
+      cookies: { "session-token": "admin-inactivo" },
+      estaActivo: false,
     });
-
-    vi.mocked(accessService.esUsuarioActivo).mockResolvedValue(false);
-
-    vi.mocked(accessService.evaluateRequest).mockReturnValue({
-      action: "redirect",
-      destination: "/login",
-    });
+    mockDecision({ action: "redirect", destination: "/login" });
 
     const request = new NextRequest(new URL("http://localhost:3000/panel"));
     const result = await proxy(request);
 
     expect(accessService.esUsuarioActivo).toHaveBeenCalledWith(
-      fakeSupabase,
+      mockSupabase,
       "admin-inactivo-id",
     );
     expect(mockSignOut).toHaveBeenCalled();
