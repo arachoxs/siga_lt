@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { registerPersonalAction, desactivarPersonalAction } from './personal.actions'
+import { registerPersonalAction, desactivarPersonalAction, listPersonalAction } from './personal.actions'
 import * as adminClient from '@/lib/supabase/admin'
 import * as serverClient from '@/lib/supabase/server'
 
@@ -403,5 +403,20 @@ describe('desactivarPersonalAction', () => {
       expect(result.fieldErrors).toBeDefined()
       expect(result.fieldErrors?.idUsuario).toBeDefined()
     }
+  })
+})
+
+describe('listPersonalAction', () => {
+  it('rechaza la consulta si el usuario no tiene rol de superadministrador', async () => {
+    mockSupabase({
+      rolUsuarioActual: 'EDUCADOR',
+    })
+
+    const result = await listPersonalAction({})
+
+    expect(result).toEqual({
+      success: false,
+      error: 'No tiene permisos para consultar el personal interno.',
+    })
   })
 })
