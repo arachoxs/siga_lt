@@ -511,4 +511,57 @@ describe('listPersonalAction', () => {
       },
     })
   })
+
+  it('retorna el bloque de colaboradores y cálculo de paginación según la página y límite solicitados', async () => {
+    const colaboradoresMock: VistaPersonalFilaBD[] = Array.from({ length: 15 }, (_, i) => ({
+      id_usuario: `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+      nombre: `Colaborador ${i + 1}`,
+      apellidos: `Apellido ${i + 1}`,
+      tipo_documento: 'CC',
+      numero_documento: `10880000${String(i + 1).padStart(2, '0')}`,
+      email: `colaborador${i + 1}@lucytejada.edu.co`,
+      rol: i % 2 === 0 ? 'EDUCADOR' : 'ADMINISTRATIVO',
+      activo: true,
+    }))
+
+    mockSupabase({
+      rolUsuarioActual: 'SUPERADMINISTRADOR',
+      personalVista: colaboradoresMock,
+      totalPersonal: 15,
+    })
+
+    const result = await listPersonalAction({ pagina: 2, limite: 10 })
+
+    expect(result).toEqual({
+      success: true,
+      data: {
+        items: colaboradoresMock.slice(10, 15),
+        total: 15,
+        pagina: 2,
+        limite: 10,
+        totalPaginas: 2,
+      },
+    })
+  })
+
+  it('retorna lista vacía y total 0 cuando no existen colaboradores registrados', async () => {
+    mockSupabase({
+      rolUsuarioActual: 'SUPERADMINISTRADOR',
+      personalVista: [],
+      totalPersonal: 0,
+    })
+
+    const result = await listPersonalAction({})
+
+    expect(result).toEqual({
+      success: true,
+      data: {
+        items: [],
+        total: 0,
+        pagina: 1,
+        limite: 10,
+        totalPaginas: 0,
+      },
+    })
+  })
 })
