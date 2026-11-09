@@ -61,3 +61,12 @@ export const desactivarPersonalSchema = z.object({
 })
 
 export type DesactivarPersonalInput = z.infer<typeof desactivarPersonalSchema>
+
+export const listPersonalSchema = z
+  .object({
+    pagina: z.coerce.number().int().min(1).default(1),
+    limite: z.coerce.number().int().min(1).max(100).default(10),
+  })
+  .default({ pagina: 1, limite: 10 })
+
+export type ListPersonalInput = z.infer<typeof listPersonalSchema>
