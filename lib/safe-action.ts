@@ -2,6 +2,7 @@ import { z } from 'zod'
 import { DomainError } from '@/lib/errors'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { accessService } from '@/features/access/access.service'
 
 export type FieldErrors = Record<string, string[]>
 
@@ -80,6 +81,12 @@ export function createAdminAction<TSchema extends z.ZodTypeAny | undefined, TOut
       if (error || !user) {
         throw new DomainError('Sesión no válida o expirada.', 'UNAUTHORIZED')
       }
+
+      accessService.verificarRol(
+        user.app_metadata?.rol,
+        ['SUPERADMINISTRADOR'],
+        options.errorMessage ?? 'No tiene permisos para realizar esta acción.'
+      )
 
       const adminSupabase = createAdminClient()
       return await options.handler({
