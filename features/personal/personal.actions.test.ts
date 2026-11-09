@@ -366,7 +366,7 @@ describe('personal.actions (registerPersonalAction)', () => {
 
     expect(result).toEqual({
       success: false,
-      error: 'No tiene permisos para registrar personal interno.',
+      error: 'Sesión no válida o expirada.',
     })
   })
 
