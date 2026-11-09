@@ -17,7 +17,6 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-  CardDescription,
 } from "@/components/ui/card";
 import { listPersonalAction } from "@/features/personal/personal.actions";
 import { PaginatedPersonalResult } from "@/features/personal/personal.schemas";
