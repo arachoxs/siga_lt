@@ -1,65 +1,36 @@
 "use server";
 
-import { createAction } from "@/lib/safe-action";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminAction } from "@/lib/safe-action";
 import {
   registerPersonalSchema,
   desactivarPersonalSchema,
   listPersonalSchema,
 } from "./personal.schemas";
 import { personalService } from "./personal.service";
-import { accessService } from "@/features/access/access.service";
 
-export const registerPersonalAction = createAction({
+export const registerPersonalAction = createAdminAction({
   schema: registerPersonalSchema,
-  handler: async ({ input }) => {
-    const serverSupabase = await createClient();
-    const {
-      data: { user },
-    } = await serverSupabase.auth.getUser();
-
-    accessService.verificarRol(
-      user?.app_metadata?.rol,
-      ["SUPERADMINISTRADOR"],
-      "No tiene permisos para registrar personal interno."
-    );
-
-    const adminSupabase = createAdminClient();
+  errorMessage: "No tiene permisos para registrar personal interno.",
+  handler: async ({ input, adminSupabase }) => {
     return await personalService.registerPersonal(adminSupabase, input);
   },
 });
 
-export const desactivarPersonalAction = createAction({
+export const desactivarPersonalAction = createAdminAction({
   schema: desactivarPersonalSchema,
-  handler: async ({ input }) => {
-    const serverSupabase = await createClient();
-    const {
-      data: { user },
-    } = await serverSupabase.auth.getUser();
-
-    return await personalService.desactivarPersonal(serverSupabase, {
+  errorMessage: "No tiene permisos para desactivar personal interno.",
+  handler: async ({ input, user, supabase }) => {
+    return await personalService.desactivarPersonal(supabase, {
       idUsuario: input.idUsuario,
-      idUsuarioSesion: user?.id,
+      idUsuarioSesion: user.id,
     });
   },
 });
 
-export const listPersonalAction = createAction({
+export const listPersonalAction = createAdminAction({
   schema: listPersonalSchema,
-  handler: async ({ input }) => {
-    const serverSupabase = await createClient();
-    const {
-      data: { user },
-    } = await serverSupabase.auth.getUser();
-
-    accessService.verificarRol(
-      user?.app_metadata?.rol,
-      ["SUPERADMINISTRADOR"],
-      "No tiene permisos para consultar el personal interno."
-    );
-
-    const adminSupabase = createAdminClient();
+  errorMessage: "No tiene permisos para consultar el personal interno.",
+  handler: async ({ input, adminSupabase }) => {
     return await personalService.listPersonal(adminSupabase, input);
   },
 });
