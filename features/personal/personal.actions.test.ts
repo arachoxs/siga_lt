@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { registerPersonalAction, desactivarPersonalAction, listPersonalAction } from './personal.actions'
+import { PersonalColaborador } from './personal.schemas'
 import * as adminClient from '@/lib/supabase/admin'
 import * as serverClient from '@/lib/supabase/server'
 
@@ -24,23 +25,6 @@ interface UsuarioFilaBD {
   ciudad_origen: string | null
   activo: boolean
   fecha_aceptacion_datos: string
-}
-
-interface VistaPersonalFilaBD {
-  id_usuario: string
-  nombre: string
-  apellidos: string
-  tipo_documento: string
-  numero_documento: string
-  email: string
-  rol: string
-  activo: boolean
-}
-
-interface QueryResult<T> {
-  data: T[]
-  count: number
-  error: null | { message: string }
 }
 
 function crearUsuarioFicticio(override: Partial<UsuarioFilaBD> = {}): UsuarioFilaBD {
@@ -68,7 +52,7 @@ function mockSupabase(estadoInicial: {
   errorUpdateUserById?: { message: string } | null
   rolUsuarioActual?: string | null
   idUsuarioActual?: string | null
-  personalVista?: VistaPersonalFilaBD[]
+  personalVista?: PersonalColaborador[]
   totalPersonal?: number
 } = {}) {
   const usuarios = estadoInicial.usuarios ?? []
@@ -127,13 +111,13 @@ function mockSupabase(estadoInicial: {
             toIndex = to
             return queryBuilder
           }),
-          then<TResult = QueryResult<VistaPersonalFilaBD>>(
-            onfulfilled?: (value: QueryResult<VistaPersonalFilaBD>) => TResult | PromiseLike<TResult>
+          then<TResult = { data: PersonalColaborador[]; count: number; error: null | { message: string } }>(
+            onfulfilled?: (value: { data: PersonalColaborador[]; count: number; error: null | { message: string } }) => TResult | PromiseLike<TResult>
           ): Promise<TResult> {
             const list = estadoInicial.personalVista ?? []
             const data = list.slice(fromIndex, toIndex + 1)
             const count = estadoInicial.totalPersonal ?? list.length
-            const result: QueryResult<VistaPersonalFilaBD> = { data, count, error: null }
+            const result = { data, count, error: null }
             const promise = Promise.resolve(result)
             return onfulfilled ? promise.then(onfulfilled) : (promise as unknown as Promise<TResult>)
           },
@@ -469,9 +453,10 @@ describe('listPersonalAction', () => {
   })
 
   it('retorna la lista de colaboradores con nombre completo, documento, email, rol, activo y metadatos de paginación por defecto', async () => {
-    const colaboradoresMock = [
+    const colaboradoresMock: PersonalColaborador[] = [
       {
         id_usuario: '11111111-1111-4111-8111-111111111111',
+        nombre_de_usuario: 'ana.perez',
         nombre: 'Ana María',
         apellidos: 'Pérez Gómez',
         tipo_documento: 'CC',
@@ -482,6 +467,7 @@ describe('listPersonalAction', () => {
       },
       {
         id_usuario: '22222222-2222-4222-8222-222222222222',
+        nombre_de_usuario: 'carlos.mendoza',
         nombre: 'Carlos',
         apellidos: 'Mendoza Ríos',
         tipo_documento: 'CC',
@@ -513,8 +499,9 @@ describe('listPersonalAction', () => {
   })
 
   it('retorna el bloque de colaboradores y cálculo de paginación según la página y límite solicitados', async () => {
-    const colaboradoresMock: VistaPersonalFilaBD[] = Array.from({ length: 15 }, (_, i) => ({
+    const colaboradoresMock: PersonalColaborador[] = Array.from({ length: 15 }, (_, i) => ({
       id_usuario: `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+      nombre_de_usuario: `colaborador${i + 1}`,
       nombre: `Colaborador ${i + 1}`,
       apellidos: `Apellido ${i + 1}`,
       tipo_documento: 'CC',
