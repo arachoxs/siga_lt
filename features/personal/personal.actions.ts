@@ -3,7 +3,11 @@
 import { createAction } from "@/lib/safe-action";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { registerPersonalSchema, desactivarPersonalSchema } from "./personal.schemas";
+import {
+  registerPersonalSchema,
+  desactivarPersonalSchema,
+  listPersonalSchema,
+} from "./personal.schemas";
 import { personalService } from "./personal.service";
 import { accessService } from "@/features/access/access.service";
 
@@ -37,5 +41,28 @@ export const desactivarPersonalAction = createAction({
       idUsuario: input.idUsuario,
       idUsuarioSesion: user?.id,
     });
+  },
+});
+
+export const listPersonalAction = createAction({
+  schema: listPersonalSchema,
+  handler: async ({ input }) => {
+    const serverSupabase = await createClient();
+    const {
+      data: { user },
+    } = await serverSupabase.auth.getUser();
+
+    accessService.esSuperAdmin(
+      user?.app_metadata?.rol,
+      "No tiene permisos para consultar el personal interno."
+    );
+
+    return {
+      items: [],
+      total: 0,
+      pagina: input.pagina,
+      limite: input.limite,
+      totalPaginas: 0,
+    };
   },
 });
