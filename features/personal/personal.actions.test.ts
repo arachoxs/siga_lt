@@ -83,7 +83,7 @@ function mockSupabase(estadoInicial: {
         error: null,
       })),
     },
-    from: vi.fn((table: string) => ({
+    from: vi.fn(() => ({
       update: mockUpdate,
     })),
     _mockUpdate: mockUpdate,
