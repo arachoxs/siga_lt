@@ -162,4 +162,50 @@ describe('createAdminAction pipeline', () => {
     })
     expect(handlerMock).not.toHaveBeenCalled()
   })
+
+  it('ejecuta el handler inyectando sesión, supabase y adminSupabase cuando el usuario es SUPERADMINISTRADOR', async () => {
+    const mockUser = {
+      id: 'superadmin-id',
+      app_metadata: { rol: 'SUPERADMINISTRADOR' },
+    }
+    const fakeServerSupabase = {
+      auth: {
+        getUser: vi.fn(async () => ({
+          data: { user: mockUser },
+          error: null,
+        })),
+      },
+    }
+    const fakeAdminSupabase = {
+      auth: { admin: {} },
+    }
+
+    vi.mocked(serverClient.createClient).mockResolvedValue(
+      fakeServerSupabase as unknown as Awaited<ReturnType<typeof serverClient.createClient>>
+    )
+    vi.mocked(adminClient.createAdminClient).mockReturnValue(
+      fakeAdminSupabase as unknown as ReturnType<typeof adminClient.createAdminClient>
+    )
+
+    let contextCapturado: unknown = null
+    const adminAction = createAdminAction({
+      handler: async (ctx) => {
+        contextCapturado = ctx
+        return { ok: true }
+      },
+    })
+
+    const result = await adminAction({})
+
+    expect(result).toEqual({
+      success: true,
+      data: { ok: true },
+    })
+    expect(contextCapturado).toEqual({
+      input: undefined,
+      user: mockUser,
+      supabase: fakeServerSupabase,
+      adminSupabase: fakeAdminSupabase,
+    })
+  })
 })
