@@ -257,4 +257,32 @@ describe('accessService.verificarRol', () => {
       accessService.verificarRol('ESTUDIANTE', ['ESTUDIANTE'])
     ).not.toThrow()
   })
+
+  it('lanza DomainError cuando el rol del usuario no está dentro de los roles permitidos o es nulo', () => {
+    expect(() =>
+      accessService.verificarRol('EDUCADOR', ['SUPERADMINISTRADOR'])
+    ).toThrowError('No tiene permisos para realizar esta acción.')
+
+    expect(() =>
+      accessService.verificarRol(null, ['ADMINISTRATIVO'])
+    ).toThrowError('No tiene permisos para realizar esta acción.')
+
+    expect(() =>
+      accessService.verificarRol(undefined, ['SUPERADMINISTRADOR', 'ADMINISTRATIVO'])
+    ).toThrowError('No tiene permisos para realizar esta acción.')
+
+    expect(() =>
+      accessService.verificarRol('ESTUDIANTE', ['EDUCADOR'], 'Mensaje personalizado')
+    ).toThrowError('Mensaje personalizado')
+
+    try {
+      accessService.verificarRol('ESTUDIANTE', ['EDUCADOR'])
+      expect.fail('Debería haber lanzado un DomainError')
+    } catch (error) {
+      expect(error).toBeInstanceOf(DomainError)
+      if (error instanceof DomainError) {
+        expect(error.code).toBe('FORBIDDEN')
+      }
+    }
+  })
 })
