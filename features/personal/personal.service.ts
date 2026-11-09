@@ -3,15 +3,6 @@ import { DomainError } from "@/lib/errors";
 import { RegisterPersonalInput } from "./personal.schemas";
 
 export const personalService = {
-  isSuperadmin(rol?: string) {
-    if (rol !== "SUPERADMINISTRADOR") {
-      throw new DomainError(
-        "No tiene permisos para registrar personal interno.",
-        "FORBIDDEN",
-      );
-    }
-  },
-
   async registerPersonal(
     supabase: SupabaseClient,
     input: RegisterPersonalInput,

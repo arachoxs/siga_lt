@@ -1,4 +1,5 @@
 import { SupabaseClient } from '@supabase/supabase-js'
+import { DomainError } from '@/lib/errors'
 import {
   AccessRequest,
   AccessDecision,
@@ -52,5 +53,14 @@ export const accessService = {
       .single()
 
     return Boolean(data?.activo)
+  },
+
+  esSuperAdmin(
+    rol?: string,
+    mensaje = 'No tiene permisos para realizar esta acción.'
+  ) {
+    if (rol !== 'SUPERADMINISTRADOR') {
+      throw new DomainError(mensaje, 'FORBIDDEN')
+    }
   },
 }

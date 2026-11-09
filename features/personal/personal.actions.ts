@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { registerPersonalSchema, desactivarPersonalSchema } from "./personal.schemas";
 import { personalService } from "./personal.service";
+import { accessService } from "@/features/access/access.service";
 
 export const registerPersonalAction = createAction({
   schema: registerPersonalSchema,
@@ -14,7 +15,10 @@ export const registerPersonalAction = createAction({
       data: { user },
     } = await serverSupabase.auth.getUser();
 
-    personalService.isSuperadmin(user?.app_metadata?.rol);
+    accessService.esSuperAdmin(
+      user?.app_metadata?.rol,
+      "No tiene permisos para registrar personal interno."
+    );
 
     const adminSupabase = createAdminClient();
     return await personalService.registerPersonal(adminSupabase, input);

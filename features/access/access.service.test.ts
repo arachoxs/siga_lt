@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { SupabaseClient } from '@supabase/supabase-js'
+import { DomainError } from '@/lib/errors'
 import { accessService } from './access.service'
 
 function mockSupabase(opciones: {
@@ -205,5 +206,35 @@ describe('accessService.esUsuarioActivo', () => {
     const supabaseError = mockSupabase({ error: { message: 'Row not found' } })
     const resultError = await accessService.esUsuarioActivo(supabaseError.client, 'user-inexistente')
     expect(resultError).toBe(false)
+  })
+})
+
+describe('accessService.esSuperAdmin', () => {
+  it('permite la ejecución si el rol es SUPERADMINISTRADOR', () => {
+    expect(() => accessService.esSuperAdmin('SUPERADMINISTRADOR')).not.toThrow()
+  })
+
+  it('lanza DomainError FORBIDDEN si el rol no es SUPERADMINISTRADOR', () => {
+    expect(() => accessService.esSuperAdmin('EDUCADOR', 'Mensaje personalizado')).toThrowError(
+      'Mensaje personalizado'
+    )
+    expect(() => accessService.esSuperAdmin('ESTUDIANTE')).toThrowError(
+      'No tiene permisos para realizar esta acción.'
+    )
+    expect(() => accessService.esSuperAdmin(undefined)).toThrowError(
+      'No tiene permisos para realizar esta acción.'
+    )
+  })
+
+  it('lanza DomainError FORBIDDEN con código FORBIDDEN cuando falla la validación', () => {
+    try {
+      accessService.esSuperAdmin('EDUCADOR')
+      expect.fail('Debería haber lanzado un DomainError')
+    } catch (error) {
+      expect(error).toBeInstanceOf(DomainError)
+      if (error instanceof DomainError) {
+        expect(error.code).toBe('FORBIDDEN')
+      }
+    }
   })
 })
