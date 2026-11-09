@@ -1,101 +1,160 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { NextRequest, NextResponse } from 'next/server'
-import { type User } from '@supabase/supabase-js'
-import { proxy } from './proxy'
-import { updateSession } from '@/lib/supabase/middleware'
-import { accessService } from '@/features/access/access.service'
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { NextRequest, NextResponse } from "next/server";
+import { type SupabaseClient, type User } from "@supabase/supabase-js";
+import { proxy } from "./proxy";
+import { updateSession } from "@/lib/supabase/middleware";
+import { accessService } from "@/features/access/access.service";
+import { AccessDecision } from "@/features/access/access.schemas";
 
-vi.mock('@/lib/supabase/middleware', () => ({
+vi.mock("@/lib/supabase/middleware", () => ({
   updateSession: vi.fn(),
-}))
+}));
 
-vi.mock('@/features/access/access.service', () => ({
+vi.mock("@/features/access/access.service", () => ({
   accessService: {
     evaluateRequest: vi.fn(),
+    esUsuarioActivo: vi.fn(),
   },
-}))
+}));
 
-describe('proxy (root orchestrator)', () => {
+interface MockSessionConfig {
+  user?: Partial<User> | null;
+  role?: string | null;
+  cookies?: Record<string, string>;
+  estaActivo?: boolean;
+}
+
+function mockEntorno(config: MockSessionConfig = {}) {
+  const fakeResponse = NextResponse.next();
+  if (config.cookies) {
+    Object.entries(config.cookies).forEach(([key, value]) => {
+      fakeResponse.cookies.set(key, value);
+    });
+  }
+
+  const mockSignOut = vi.fn().mockResolvedValue({ error: null });
+  const mockSupabase = {
+    auth: { signOut: mockSignOut },
+  } as unknown as SupabaseClient;
+
+  const user =
+    config.user === null
+      ? null
+      : ({
+          id: config.user?.id ?? "user-1",
+          app_metadata: { rol: config.role ?? "SUPERADMINISTRADOR" },
+          ...config.user,
+        } as unknown as User);
+
+  vi.mocked(updateSession).mockResolvedValue({
+    user,
+    response: fakeResponse,
+    supabase: mockSupabase,
+  });
+
+  vi.mocked(accessService.esUsuarioActivo).mockResolvedValue(
+    config.estaActivo ?? true,
+  );
+
+  return {
+    mockSupabase,
+    mockSignOut,
+    fakeResponse,
+  };
+}
+
+function mockDecision(decision: AccessDecision) {
+  vi.mocked(accessService.evaluateRequest).mockReturnValue(decision);
+}
+
+describe("proxy (root orchestrator)", () => {
   beforeEach(() => {
-    vi.clearAllMocks()
-  })
+    vi.clearAllMocks();
+  });
 
-  it('extrae usuario y rol de updateSession y permite acceso retornando la respuesta de sesión', async () => {
-    const fakeResponse = NextResponse.next()
-    fakeResponse.cookies.set('test-cookie', 'test-value')
+  it("extrae usuario y rol de updateSession y permite acceso retornando la respuesta de sesión", async () => {
+    mockEntorno({
+      user: { id: "user-123" },
+      role: "SUPERADMINISTRADOR",
+      cookies: { "test-cookie": "test-value" },
+    });
+    mockDecision({ action: "allow" });
 
-    vi.mocked(updateSession).mockResolvedValue({
-      user: {
-        id: 'user-123',
-        app_metadata: { rol: 'SUPERADMINISTRADOR' },
-      } as unknown as User,
-      response: fakeResponse,
-    })
-
-    vi.mocked(accessService.evaluateRequest).mockReturnValue({ action: 'allow' })
-
-    const request = new NextRequest(new URL('http://localhost:3000/'))
-    const result = await proxy(request)
+    const request = new NextRequest(new URL("http://localhost:3000/"));
+    const result = await proxy(request);
 
     expect(accessService.evaluateRequest).toHaveBeenCalledWith({
-      pathname: '/',
+      pathname: "/",
       isAuthenticated: true,
-      role: 'SUPERADMINISTRADOR',
-    })
-    expect(result.status).toBe(200)
-    expect(result.headers.get('x-middleware-rewrite')).toBeNull()
-    expect(result.cookies.get('test-cookie')?.value).toBe('test-value')
-  })
+      role: "SUPERADMINISTRADOR",
+    });
+    expect(result.status).toBe(200);
+    expect(result.headers.get("x-middleware-rewrite")).toBeNull();
+    expect(result.cookies.get("test-cookie")?.value).toBe("test-value");
+  });
 
-  it('aplica redirect preservando cookies cuando accessService retorna redirect', async () => {
-    const fakeResponse = NextResponse.next()
-    fakeResponse.cookies.set('session-token', 'abc-123')
-
-    vi.mocked(updateSession).mockResolvedValue({
+  it("aplica redirect preservando cookies cuando accessService retorna redirect", async () => {
+    mockEntorno({
       user: null,
-      response: fakeResponse,
-    })
+      cookies: { "session-token": "abc-123" },
+    });
+    mockDecision({ action: "redirect", destination: "/login" });
 
-    vi.mocked(accessService.evaluateRequest).mockReturnValue({
-      action: 'redirect',
-      destination: '/login',
-    })
-
-    const request = new NextRequest(new URL('http://localhost:3000/panel?filtro=activos'))
-    const result = await proxy(request)
+    const request = new NextRequest(
+      new URL("http://localhost:3000/panel?filtro=activos"),
+    );
+    const result = await proxy(request);
 
     expect(accessService.evaluateRequest).toHaveBeenCalledWith({
-      pathname: '/panel',
+      pathname: "/panel",
       isAuthenticated: false,
       role: null,
-    })
-    expect(result.status).toBe(307)
-    expect(result.headers.get('location')).toBe('http://localhost:3000/login')
-    expect(result.cookies.get('session-token')?.value).toBe('abc-123')
-  })
+    });
+    expect(result.status).toBe(307);
+    expect(result.headers.get("location")).toBe("http://localhost:3000/login");
+    expect(result.cookies.get("session-token")?.value).toBe("abc-123");
+  });
 
-  it('aplica rewrite preservando cookies cuando accessService retorna rewrite', async () => {
-    const fakeResponse = NextResponse.next()
-    fakeResponse.cookies.set('session-token', 'admin-token')
+  it("aplica rewrite preservando cookies cuando accessService retorna rewrite", async () => {
+    mockEntorno({
+      user: { id: "admin-1" },
+      role: "SUPERADMINISTRADOR",
+      cookies: { "session-token": "admin-token" },
+    });
+    mockDecision({ action: "rewrite", destination: "/panel-admin" });
 
-    vi.mocked(updateSession).mockResolvedValue({
-      user: {
-        id: 'admin-1',
-        app_metadata: { rol: 'SUPERADMINISTRADOR' },
-      } as unknown as User,
-      response: fakeResponse,
-    })
+    const request = new NextRequest(new URL("http://localhost:3000/panel"));
+    const result = await proxy(request);
 
-    vi.mocked(accessService.evaluateRequest).mockReturnValue({
-      action: 'rewrite',
-      destination: '/panel-admin',
-    })
+    expect(result.headers.get("x-middleware-rewrite")).toBe(
+      "http://localhost:3000/panel-admin",
+    );
+    expect(result.cookies.get("session-token")?.value).toBe("admin-token");
+  });
 
-    const request = new NextRequest(new URL('http://localhost:3000/panel'))
-    const result = await proxy(request)
+  it("invalida la sesión activa y revoca el acceso si el usuario en sesión figura inactivo en base de datos", async () => {
+    const { mockSupabase, mockSignOut } = mockEntorno({
+      user: { id: "admin-inactivo-id" },
+      role: "ADMINISTRATIVO",
+      cookies: { "session-token": "admin-inactivo" },
+      estaActivo: false,
+    });
+    mockDecision({ action: "redirect", destination: "/login" });
 
-    expect(result.headers.get('x-middleware-rewrite')).toBe('http://localhost:3000/panel-admin')
-    expect(result.cookies.get('session-token')?.value).toBe('admin-token')
-  })
-})
+    const request = new NextRequest(new URL("http://localhost:3000/panel"));
+    const result = await proxy(request);
 
+    expect(accessService.esUsuarioActivo).toHaveBeenCalledWith(
+      mockSupabase,
+      "admin-inactivo-id",
+    );
+    expect(mockSignOut).toHaveBeenCalled();
+    expect(accessService.evaluateRequest).toHaveBeenCalledWith({
+      pathname: "/panel",
+      isAuthenticated: false,
+      role: null,
+    });
+    expect(result.status).toBe(307);
+    expect(result.headers.get("location")).toBe("http://localhost:3000/login");
+  });
+});

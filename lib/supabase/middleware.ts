@@ -1,10 +1,11 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
-import { type User } from '@supabase/supabase-js'
+import { type SupabaseClient, type User } from '@supabase/supabase-js'
 
 export interface SessionContext {
   user: User | null
   response: NextResponse
+  supabase: SupabaseClient
 }
 
 /**
@@ -56,5 +57,6 @@ export async function updateSession(request: NextRequest): Promise<SessionContex
   return {
     user,
     response: supabaseResponse,
+    supabase,
   }
 }

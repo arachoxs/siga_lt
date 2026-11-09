@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { registerPersonalAction } from './personal.actions'
+import { registerPersonalAction, desactivarPersonalAction } from './personal.actions'
 import * as adminClient from '@/lib/supabase/admin'
 import * as serverClient from '@/lib/supabase/server'
 
@@ -50,6 +50,7 @@ function mockSupabase(estadoInicial: {
   errorInsertUsuario?: { message: string } | null
   errorUpdateUserById?: { message: string } | null
   rolUsuarioActual?: string | null
+  idUsuarioActual?: string | null
 } = {}) {
   const usuarios = estadoInicial.usuarios ?? []
   const authEmails = new Set(estadoInicial.authEmails ?? [])
@@ -59,17 +60,34 @@ function mockSupabase(estadoInicial: {
     estadoInicial.rolUsuarioActual !== undefined
       ? estadoInicial.rolUsuarioActual
       : 'SUPERADMINISTRADOR'
+  const idUsuarioActual =
+    estadoInicial.idUsuarioActual !== undefined
+      ? estadoInicial.idUsuarioActual
+      : 'superadmin-sesion-id'
   const inserciones: Record<string, unknown[]> = { usuario: [] }
+
+  const mockUpdateEq = vi.fn().mockResolvedValue({ error: null })
+  const mockUpdate = vi.fn().mockReturnValue({ eq: mockUpdateEq })
 
   const serverSupabaseMock = {
     auth: {
       getUser: vi.fn(async () => ({
         data: {
-          user: rolUsuarioActual ? { app_metadata: { rol: rolUsuarioActual } } : null,
+          user: rolUsuarioActual
+            ? {
+                id: idUsuarioActual,
+                app_metadata: { rol: rolUsuarioActual },
+              }
+            : null,
         },
         error: null,
       })),
     },
+    from: vi.fn(() => ({
+      update: mockUpdate,
+    })),
+    _mockUpdate: mockUpdate,
+    _mockUpdateEq: mockUpdateEq,
   }
 
   vi.mocked(serverClient.createClient).mockResolvedValue(
@@ -77,6 +95,7 @@ function mockSupabase(estadoInicial: {
   )
 
   const supabaseMock = {
+    server: serverSupabaseMock,
     from: vi.fn((table: string) => ({
       select: vi.fn(() => ({
         eq: vi.fn((field: string, value: unknown) => ({
@@ -343,5 +362,46 @@ describe('personal.actions (registerPersonalAction)', () => {
       success: true,
       data: { success: true },
     })
+  })
+})
+
+describe('desactivarPersonalAction', () => {
+  it('impide que un superadministrador desactive su propia cuenta de usuario', async () => {
+    const superadminId = 'a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d'
+    mockSupabase({ idUsuarioActual: superadminId })
+
+    const result = await desactivarPersonalAction({ idUsuario: superadminId })
+
+    expect(result).toEqual({
+      success: false,
+      error: 'No puedes desactivar tu propia cuenta de usuario.',
+    })
+  })
+
+  it('actualiza el estado de la cuenta a inactiva cuando el identificador es válido y corresponde a otro usuario', async () => {
+    const superadminId = 'a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d'
+    const targetUserId = 'b2c3d4e5-f6a7-4b2c-9d3e-4f5a6b7c8d9e'
+
+    const supabase = mockSupabase({ idUsuarioActual: superadminId })
+
+    const result = await desactivarPersonalAction({ idUsuario: targetUserId })
+
+    expect(result).toEqual({
+      success: true,
+      data: { success: true },
+    })
+    expect(supabase.server.from).toHaveBeenCalledWith('usuario')
+    expect(supabase.server._mockUpdate).toHaveBeenCalledWith({ activo: false })
+    expect(supabase.server._mockUpdateEq).toHaveBeenCalledWith('id_usuario', targetUserId)
+  })
+
+  it('valida la entrada y rechaza identificadores con formato no válido', async () => {
+    const result = await desactivarPersonalAction({ idUsuario: 'no-es-un-uuid' })
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.fieldErrors).toBeDefined()
+      expect(result.fieldErrors?.idUsuario).toBeDefined()
+    }
   })
 })

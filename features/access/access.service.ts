@@ -1,3 +1,4 @@
+import { SupabaseClient } from '@supabase/supabase-js'
 import {
   AccessRequest,
   AccessDecision,
@@ -41,5 +42,15 @@ export const accessService = {
     }
 
     return { action: 'allow' }
+  },
+
+  async esUsuarioActivo(supabase: SupabaseClient, idUsuario: string): Promise<boolean> {
+    const { data } = await supabase
+      .from('usuario')
+      .select('activo')
+      .eq('id_usuario', idUsuario)
+      .single()
+
+    return Boolean(data?.activo)
   },
 }

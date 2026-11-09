@@ -9,7 +9,16 @@ import { accessService } from '@/features/access/access.service'
  * 3. Despacha la respuesta (allow, redirect, rewrite) preservando las cookies de sesión.
  */
 export async function proxy(request: NextRequest) {
-  const { user, response: supabaseResponse } = await updateSession(request)
+  const { user: initialUser, response: supabaseResponse, supabase } = await updateSession(request)
+
+  let user = initialUser
+  if (user && supabase) {
+    const estaActivo = await accessService.esUsuarioActivo(supabase, user.id)
+    if (!estaActivo) {
+      await supabase.auth.signOut()
+      user = null
+    }
+  }
 
   const role = user?.app_metadata?.rol ?? null
   const isAuthenticated = !!user
