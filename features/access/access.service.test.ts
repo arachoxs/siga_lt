@@ -238,3 +238,23 @@ describe('accessService.esSuperAdmin', () => {
     }
   })
 })
+
+describe('accessService.verificarRol', () => {
+  it('permite el acceso cuando el rol del usuario está dentro de los roles permitidos', () => {
+    expect(() =>
+      accessService.verificarRol('SUPERADMINISTRADOR', ['SUPERADMINISTRADOR'])
+    ).not.toThrow()
+
+    expect(() =>
+      accessService.verificarRol('ADMINISTRATIVO', ['SUPERADMINISTRADOR', 'ADMINISTRATIVO'])
+    ).not.toThrow()
+
+    expect(() =>
+      accessService.verificarRol('EDUCADOR', ['EDUCADOR'])
+    ).not.toThrow()
+
+    expect(() =>
+      accessService.verificarRol('ESTUDIANTE', ['ESTUDIANTE'])
+    ).not.toThrow()
+  })
+})
