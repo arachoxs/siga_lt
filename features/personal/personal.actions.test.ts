@@ -436,6 +436,36 @@ describe('desactivarPersonalAction', () => {
       expect(result.fieldErrors?.idUsuario).toBeDefined()
     }
   })
+
+  it('rechaza la operación cuando el usuario no está autenticado', async () => {
+    mockSupabase({
+      rolUsuarioActual: null,
+    })
+
+    const result = await desactivarPersonalAction({
+      idUsuario: 'b2c3d4e5-f6a7-4b2c-9d3e-4f5a6b7c8d9e',
+    })
+
+    expect(result).toEqual({
+      success: false,
+      error: 'Sesión no válida o expirada.',
+    })
+  })
+
+  it('rechaza la operación cuando el usuario autenticado no tiene rol SUPERADMINISTRADOR', async () => {
+    mockSupabase({
+      rolUsuarioActual: 'EDUCADOR',
+    })
+
+    const result = await desactivarPersonalAction({
+      idUsuario: 'b2c3d4e5-f6a7-4b2c-9d3e-4f5a6b7c8d9e',
+    })
+
+    expect(result).toEqual({
+      success: false,
+      error: 'No tiene permisos para desactivar personal interno.',
+    })
+  })
 })
 
 describe('listPersonalAction', () => {
