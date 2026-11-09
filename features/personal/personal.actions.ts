@@ -57,12 +57,7 @@ export const listPersonalAction = createAction({
       "No tiene permisos para consultar el personal interno."
     );
 
-    return {
-      items: [],
-      total: 0,
-      pagina: input.pagina,
-      limite: input.limite,
-      totalPaginas: 0,
-    };
+    const adminSupabase = createAdminClient();
+    return await personalService.listPersonal(adminSupabase, input);
   },
 });
