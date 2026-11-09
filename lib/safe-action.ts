@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { DomainError } from '@/lib/errors'
+import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 export type FieldErrors = Record<string, string[]>
 
@@ -53,4 +55,39 @@ export function createAction<TSchema extends z.ZodTypeAny | undefined, TOutput>(
       return { success: false, error: 'Ocurrió un error inesperado en el servidor. Por favor intente más tarde.' }
     }
   }
+}
+
+// Wrapper para acciones reservadas exclusivamente al SUPERADMINISTRADOR
+export function createAdminAction<TSchema extends z.ZodTypeAny | undefined, TOutput>(options: {
+  schema?: TSchema
+  errorMessage?: string
+  handler: (args: {
+    input: TSchema extends z.ZodTypeAny ? z.infer<TSchema> : undefined
+    user: NonNullable<Awaited<ReturnType<Awaited<ReturnType<typeof createClient>>['auth']['getUser']>>['data']['user']>
+    supabase: Awaited<ReturnType<typeof createClient>>
+    adminSupabase: ReturnType<typeof createAdminClient>
+  }) => Promise<TOutput>
+}) {
+  return createAction({
+    schema: options.schema,
+    handler: async ({ input }) => {
+      const supabase = await createClient()
+      const {
+        data: { user },
+        error,
+      } = await supabase.auth.getUser()
+
+      if (error || !user) {
+        throw new DomainError('Sesión no válida o expirada.', 'UNAUTHORIZED')
+      }
+
+      const adminSupabase = createAdminClient()
+      return await options.handler({
+        input,
+        user,
+        supabase,
+        adminSupabase,
+      })
+    },
+  })
 }
