@@ -26,6 +26,23 @@ interface UsuarioFilaBD {
   fecha_aceptacion_datos: string
 }
 
+interface VistaPersonalFilaBD {
+  id_usuario: string
+  nombre: string
+  apellidos: string
+  tipo_documento: string
+  numero_documento: string
+  email: string
+  rol: string
+  activo: boolean
+}
+
+interface QueryResult<T> {
+  data: T[]
+  count: number
+  error: null | { message: string }
+}
+
 function crearUsuarioFicticio(override: Partial<UsuarioFilaBD> = {}): UsuarioFilaBD {
   return {
     id_usuario: 'b3c4d5e6-7890-4abc-def1-234567890abc',
@@ -51,6 +68,8 @@ function mockSupabase(estadoInicial: {
   errorUpdateUserById?: { message: string } | null
   rolUsuarioActual?: string | null
   idUsuarioActual?: string | null
+  personalVista?: VistaPersonalFilaBD[]
+  totalPersonal?: number
 } = {}) {
   const usuarios = estadoInicial.usuarios ?? []
   const authEmails = new Set(estadoInicial.authEmails ?? [])
@@ -96,26 +115,55 @@ function mockSupabase(estadoInicial: {
 
   const supabaseMock = {
     server: serverSupabaseMock,
-    from: vi.fn((table: string) => ({
-      select: vi.fn(() => ({
-        eq: vi.fn((field: string, value: unknown) => ({
-          maybeSingle: vi.fn(async () => {
-            if (table === 'usuario') {
-              const row = usuarios.find((u) => u[field as keyof UsuarioFilaBD] === value)
-              return { data: row ?? null, error: null }
-            }
-            return { data: null, error: null }
+    from: vi.fn((table: string) => {
+      if (table === 'vista_personal') {
+        let fromIndex = 0
+        let toIndex = 9
+
+        const queryBuilder = {
+          order: vi.fn().mockReturnThis(),
+          range: vi.fn((from: number, to: number) => {
+            fromIndex = from
+            toIndex = to
+            return queryBuilder
           }),
-        })),
-      })),
-      insert: vi.fn(async (payload: unknown) => {
-        if (table === 'usuario' && errorInsertUsuario) {
-          return { data: null, error: errorInsertUsuario }
+          then<TResult = QueryResult<VistaPersonalFilaBD>>(
+            onfulfilled?: (value: QueryResult<VistaPersonalFilaBD>) => TResult | PromiseLike<TResult>
+          ): Promise<TResult> {
+            const list = estadoInicial.personalVista ?? []
+            const data = list.slice(fromIndex, toIndex + 1)
+            const count = estadoInicial.totalPersonal ?? list.length
+            const result: QueryResult<VistaPersonalFilaBD> = { data, count, error: null }
+            const promise = Promise.resolve(result)
+            return onfulfilled ? promise.then(onfulfilled) : (promise as unknown as Promise<TResult>)
+          },
         }
-        inserciones[table].push(payload)
-        return { data: payload, error: null }
-      }),
-    })),
+        return {
+          select: vi.fn(() => queryBuilder),
+        }
+      }
+
+      return {
+        select: vi.fn(() => ({
+          eq: vi.fn((field: string, value: unknown) => ({
+            maybeSingle: vi.fn(async () => {
+              if (table === 'usuario') {
+                const row = usuarios.find((u) => u[field as keyof UsuarioFilaBD] === value)
+                return { data: row ?? null, error: null }
+              }
+              return { data: null, error: null }
+            }),
+          })),
+        })),
+        insert: vi.fn(async (payload: unknown) => {
+          if (table === 'usuario' && errorInsertUsuario) {
+            return { data: null, error: errorInsertUsuario }
+          }
+          inserciones[table].push(payload)
+          return { data: payload, error: null }
+        }),
+      }
+    }),
     auth: {
       admin: {
         inviteUserByEmail: vi.fn(async (email: string) => {
@@ -417,6 +465,50 @@ describe('listPersonalAction', () => {
     expect(result).toEqual({
       success: false,
       error: 'No tiene permisos para consultar el personal interno.',
+    })
+  })
+
+  it('retorna la lista de colaboradores con nombre completo, documento, email, rol, activo y metadatos de paginación por defecto', async () => {
+    const colaboradoresMock = [
+      {
+        id_usuario: '11111111-1111-4111-8111-111111111111',
+        nombre: 'Ana María',
+        apellidos: 'Pérez Gómez',
+        tipo_documento: 'CC',
+        numero_documento: '1088000001',
+        email: 'ana.perez@lucytejada.edu.co',
+        rol: 'ADMINISTRATIVO',
+        activo: true,
+      },
+      {
+        id_usuario: '22222222-2222-4222-8222-222222222222',
+        nombre: 'Carlos',
+        apellidos: 'Mendoza Ríos',
+        tipo_documento: 'CC',
+        numero_documento: '1088000002',
+        email: 'carlos.mendoza@lucytejada.edu.co',
+        rol: 'EDUCADOR',
+        activo: false,
+      },
+    ]
+
+    mockSupabase({
+      rolUsuarioActual: 'SUPERADMINISTRADOR',
+      personalVista: colaboradoresMock,
+      totalPersonal: 2,
+    })
+
+    const result = await listPersonalAction({})
+
+    expect(result).toEqual({
+      success: true,
+      data: {
+        items: colaboradoresMock,
+        total: 2,
+        pagina: 1,
+        limite: 10,
+        totalPaginas: 1,
+      },
     })
   })
 })
