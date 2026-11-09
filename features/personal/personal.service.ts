@@ -1,6 +1,11 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { DomainError } from "@/lib/errors";
-import { RegisterPersonalInput, ListPersonalInput } from "./personal.schemas";
+import {
+  RegisterPersonalInput,
+  ListPersonalInput,
+  PaginatedPersonalResult,
+  PersonalColaborador,
+} from "./personal.schemas";
 
 export const personalService = {
   async registerPersonal(
@@ -127,7 +132,7 @@ export const personalService = {
   async listPersonal(
     supabase: SupabaseClient,
     input: ListPersonalInput = { pagina: 1, limite: 10 }
-  ) {
+  ): Promise<PaginatedPersonalResult> {
     const pagina = input.pagina ?? 1;
     const limite = input.limite ?? 10;
     const from = (pagina - 1) * limite;
@@ -149,7 +154,7 @@ export const personalService = {
     const totalPaginas = Math.ceil(total / limite);
 
     return {
-      items: data ?? [],
+      items: (data ?? []) as PersonalColaborador[],
       total,
       pagina,
       limite,
