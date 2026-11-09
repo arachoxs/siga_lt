@@ -56,15 +56,12 @@ export const accessService = {
     return Boolean(data?.activo)
   },
 
-  verificarRol(rol: unknown, rolesPermitidos: RolUsuario[]): void {
-    return
-  },
-
-  esSuperAdmin(
-    rol?: string,
+  verificarRol(
+    rol: unknown,
+    rolesPermitidos: RolUsuario[],
     mensaje = 'No tiene permisos para realizar esta acción.'
-  ) {
-    if (rol !== 'SUPERADMINISTRADOR') {
+  ): void {
+    if (!rol || !rolesPermitidos.includes(rol as RolUsuario)) {
       throw new DomainError(mensaje, 'FORBIDDEN')
     }
   },

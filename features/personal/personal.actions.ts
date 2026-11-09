@@ -19,8 +19,9 @@ export const registerPersonalAction = createAction({
       data: { user },
     } = await serverSupabase.auth.getUser();
 
-    accessService.esSuperAdmin(
+    accessService.verificarRol(
       user?.app_metadata?.rol,
+      ["SUPERADMINISTRADOR"],
       "No tiene permisos para registrar personal interno."
     );
 
@@ -52,8 +53,9 @@ export const listPersonalAction = createAction({
       data: { user },
     } = await serverSupabase.auth.getUser();
 
-    accessService.esSuperAdmin(
+    accessService.verificarRol(
       user?.app_metadata?.rol,
+      ["SUPERADMINISTRADOR"],
       "No tiene permisos para consultar el personal interno."
     );
 

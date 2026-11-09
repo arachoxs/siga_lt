@@ -209,36 +209,6 @@ describe('accessService.esUsuarioActivo', () => {
   })
 })
 
-describe('accessService.esSuperAdmin', () => {
-  it('permite la ejecución si el rol es SUPERADMINISTRADOR', () => {
-    expect(() => accessService.esSuperAdmin('SUPERADMINISTRADOR')).not.toThrow()
-  })
-
-  it('lanza DomainError FORBIDDEN si el rol no es SUPERADMINISTRADOR', () => {
-    expect(() => accessService.esSuperAdmin('EDUCADOR', 'Mensaje personalizado')).toThrowError(
-      'Mensaje personalizado'
-    )
-    expect(() => accessService.esSuperAdmin('ESTUDIANTE')).toThrowError(
-      'No tiene permisos para realizar esta acción.'
-    )
-    expect(() => accessService.esSuperAdmin(undefined)).toThrowError(
-      'No tiene permisos para realizar esta acción.'
-    )
-  })
-
-  it('lanza DomainError FORBIDDEN con código FORBIDDEN cuando falla la validación', () => {
-    try {
-      accessService.esSuperAdmin('EDUCADOR')
-      expect.fail('Debería haber lanzado un DomainError')
-    } catch (error) {
-      expect(error).toBeInstanceOf(DomainError)
-      if (error instanceof DomainError) {
-        expect(error.code).toBe('FORBIDDEN')
-      }
-    }
-  })
-})
-
 describe('accessService.verificarRol', () => {
   it('permite el acceso cuando el rol del usuario está dentro de los roles permitidos', () => {
     expect(() =>
