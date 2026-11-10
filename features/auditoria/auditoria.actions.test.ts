@@ -109,4 +109,38 @@ describe('listAuditoriaAction', () => {
       },
     })
   })
+
+  it('incluye fecha/hora, autor, entidad afectada, tipo de operación y datos previos/nuevos para cada registro', async () => {
+    const registroCompleto: RegistroAuditoria = {
+      id_auditoria: 1,
+      tabla_afectada: 'usuario',
+      operacion: 'UPDATE',
+      id_registro: 'user-uuid-1234',
+      datos_previos: { nombre: 'Nombre Anterior', activo: true },
+      datos_nuevos: { nombre: 'Nombre Nuevo', activo: false },
+      id_autor: 'b3c4d5e6-7890-4abc-def1-234567890abc',
+      fecha_creacion: '2026-11-10T17:00:00.000Z',
+    }
+
+    mockSupabase({
+      rolUsuarioActual: 'SUPERADMINISTRADOR',
+      registrosAuditoria: [registroCompleto],
+      totalRegistros: 1,
+    })
+
+    const result = await listAuditoriaAction({ pagina: 1, limite: 10 })
+
+    expect(result.success).toBe(true)
+    if (result.success && result.data) {
+      const item = result.data.items[0]
+      expect(item.id_auditoria).toBe(1)
+      expect(item.tabla_afectada).toBe('usuario')
+      expect(item.operacion).toBe('UPDATE')
+      expect(item.id_registro).toBe('user-uuid-1234')
+      expect(item.datos_previos).toEqual({ nombre: 'Nombre Anterior', activo: true })
+      expect(item.datos_nuevos).toEqual({ nombre: 'Nombre Nuevo', activo: false })
+      expect(item.id_autor).toBe('b3c4d5e6-7890-4abc-def1-234567890abc')
+      expect(item.fecha_creacion).toBe('2026-11-10T17:00:00.000Z')
+    }
+  })
 })
