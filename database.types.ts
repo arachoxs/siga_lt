@@ -380,6 +380,39 @@ export type Database = {
         }
         Relationships: []
       }
+      registro_auditoria: {
+        Row: {
+          datos_nuevos: Json | null
+          datos_previos: Json | null
+          fecha_creacion: string
+          id_auditoria: number
+          id_autor: string | null
+          id_registro: string
+          operacion: string
+          tabla_afectada: string
+        }
+        Insert: {
+          datos_nuevos?: Json | null
+          datos_previos?: Json | null
+          fecha_creacion?: string
+          id_auditoria?: never
+          id_autor?: string | null
+          id_registro: string
+          operacion: string
+          tabla_afectada: string
+        }
+        Update: {
+          datos_nuevos?: Json | null
+          datos_previos?: Json | null
+          fecha_creacion?: string
+          id_auditoria?: never
+          id_autor?: string | null
+          id_registro?: string
+          operacion?: string
+          tabla_afectada?: string
+        }
+        Relationships: []
+      }
       usuario: {
         Row: {
           activo: boolean
