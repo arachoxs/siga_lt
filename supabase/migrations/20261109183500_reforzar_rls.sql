@@ -1,41 +1,59 @@
 -- ==============================================================================
 -- MIGRACIÓN: Refuerzo y blindaje de seguridad RLS e integridad de datos
 -- PROYECTO: SIGA-LT
--- DESCRIPCIÓN:
---   1. Triggers BEFORE UPDATE para blindar columnas sensibles en usuario y matricula.
---   2. Optimización de políticas RLS con (SELECT ...) para cacheo por consulta.
---   3. Corrección de brechas en clase, asistencia y nota con validación cruzada.
---   4. Incorporación de políticas DELETE para personal administrativo en asistencia y nota.
 -- ==============================================================================
 
 -- ------------------------------------------------------------------------------
--- 1. FUNCIÓN Y TRIGGERS: Blindar columnas en UPDATE de usuario y matricula
+-- 1. TRIGGER: Blindaje de columnas en UPDATE de usuario y matricula
 -- ------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION public.proteger_columnas_actualizacion()
-RETURNS trigger AS $$
+RETURNS trigger
+SET search_path = public
+AS $$
+DECLARE
+  v_current_role text := current_user;
+  v_jwt_role text := coalesce(auth.jwt() -> 'app_metadata' ->> 'rol', '');
 BEGIN
-  IF TG_TABLE_NAME = 'usuario' AND NOT public.is_superadmin() THEN
-    IF NEW.id_usuario IS DISTINCT FROM OLD.id_usuario
-       OR NEW.activo IS DISTINCT FROM OLD.activo
-       OR NEW.numero_documento IS DISTINCT FROM OLD.numero_documento
-       OR NEW.tipo_documento IS DISTINCT FROM OLD.tipo_documento THEN
-      RAISE EXCEPTION 'No tiene permisos para modificar campos administrativos o de identidad.';
+  -- 1. Dejar pasar conexiones internas del motor (SQL Editor, migraciones, service_role de createAdminClient)
+  IF v_current_role IN ('postgres', 'supabase_admin', 'service_role')
+     OR (auth.jwt() ->> 'role') = 'service_role' THEN
+    RETURN NEW;
+  END IF;
+
+  -- 2. Reglas para public.usuario
+  IF TG_TABLE_NAME = 'usuario' THEN
+    IF v_jwt_role <> 'SUPERADMINISTRADOR' THEN
+      IF NEW.id_usuario IS DISTINCT FROM OLD.id_usuario
+         OR NEW.activo IS DISTINCT FROM OLD.activo
+         OR NEW.numero_documento IS DISTINCT FROM OLD.numero_documento
+         OR NEW.tipo_documento IS DISTINCT FROM OLD.tipo_documento
+         OR NEW.nombre_de_usuario IS DISTINCT FROM OLD.nombre_de_usuario THEN
+        RAISE EXCEPTION 'No tiene permisos para modificar campos administrativos o de identidad.';
+      END IF;
     END IF;
   END IF;
 
-  IF TG_TABLE_NAME = 'matricula' AND NOT public.is_staff() THEN
-    IF NEW.id_matricula IS DISTINCT FROM OLD.id_matricula
-       OR NEW.id_estudiante IS DISTINCT FROM OLD.id_estudiante
-       OR NEW.id_grupo IS DISTINCT FROM OLD.id_grupo
-       OR NEW.fecha_inscripcion IS DISTINCT FROM OLD.fecha_inscripcion
-       OR (OLD.fecha_desercion IS NOT NULL AND NEW.fecha_desercion IS DISTINCT FROM OLD.fecha_desercion) THEN
-      RAISE EXCEPTION 'Solo se permite registrar la deserción sobre una matrícula activa.';
+  -- 3. Reglas para public.matricula
+  IF TG_TABLE_NAME = 'matricula' THEN
+    IF v_jwt_role NOT IN ('SUPERADMINISTRADOR', 'ADMINISTRATIVO') THEN
+      IF NEW.id_matricula IS DISTINCT FROM OLD.id_matricula
+         OR NEW.id_estudiante IS DISTINCT FROM OLD.id_estudiante
+         OR NEW.id_grupo IS DISTINCT FROM OLD.id_grupo
+         OR NEW.fecha_inscripcion IS DISTINCT FROM OLD.fecha_inscripcion
+         OR (OLD.fecha_desercion IS NOT NULL AND NEW.fecha_desercion IS DISTINCT FROM OLD.fecha_desercion) THEN
+        RAISE EXCEPTION 'No tiene permisos para modificar los datos de la matrícula.';
+      END IF;
+
+      -- Asignar automáticamente la fecha oficial colombiana al registrar la deserción
+      IF OLD.fecha_desercion IS NULL AND NEW.fecha_desercion IS NOT NULL THEN
+        NEW.fecha_desercion := (now() AT TIME ZONE 'America/Bogota')::date;
+      END IF;
     END IF;
   END IF;
 
   RETURN NEW;
 END;
-$$ LANGUAGE plpgsql SECURITY DEFINER;
+$$ LANGUAGE plpgsql;
 
 DROP TRIGGER IF EXISTS trg_proteger_usuario_update ON public.usuario;
 CREATE TRIGGER trg_proteger_usuario_update
@@ -65,7 +83,24 @@ WITH CHECK (
 );
 
 -- ------------------------------------------------------------------------------
--- 3. POLÍTICAS: public.clase (UPDATE y DELETE)
+-- 3. POLÍTICA: public.matricula (UPDATE)
+-- ------------------------------------------------------------------------------
+DROP POLICY IF EXISTS "matricula_update_policy" ON public.matricula;
+CREATE POLICY "matricula_update_policy"
+ON public.matricula
+FOR UPDATE
+TO authenticated
+USING (
+  (SELECT public.is_staff())
+  OR (id_estudiante = (SELECT auth.uid()))
+)
+WITH CHECK (
+  (SELECT public.is_staff())
+  OR (id_estudiante = (SELECT auth.uid()))
+);
+
+-- ------------------------------------------------------------------------------
+-- 4. POLÍTICAS: public.clase (UPDATE y DELETE)
 -- ------------------------------------------------------------------------------
 DROP POLICY IF EXISTS "clase_update_delete_policy" ON public.clase;
 DROP POLICY IF EXISTS "clase_update_policy" ON public.clase;
@@ -114,7 +149,7 @@ USING (
 );
 
 -- ------------------------------------------------------------------------------
--- 4. POLÍTICAS: public.asistencia (INSERT, UPDATE y DELETE)
+-- 5. POLÍTICAS: public.asistencia (INSERT, UPDATE y DELETE)
 -- ------------------------------------------------------------------------------
 DROP POLICY IF EXISTS "asistencia_insert_policy" ON public.asistencia;
 CREATE POLICY "asistencia_insert_policy"
@@ -172,7 +207,7 @@ TO authenticated
 USING ((SELECT public.is_staff()));
 
 -- ------------------------------------------------------------------------------
--- 5. POLÍTICAS: public.nota (INSERT, UPDATE y DELETE)
+-- 6. POLÍTICAS: public.nota (INSERT, UPDATE y DELETE)
 -- ------------------------------------------------------------------------------
 DROP POLICY IF EXISTS "nota_insert_policy" ON public.nota;
 CREATE POLICY "nota_insert_policy"
