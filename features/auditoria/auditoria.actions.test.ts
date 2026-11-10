@@ -1,12 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { listAuditoriaAction } from './auditoria.actions'
 import { RegistroAuditoria } from './auditoria.schemas'
-import * as adminClient from '@/lib/supabase/admin'
 import * as serverClient from '@/lib/supabase/server'
-
-vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: vi.fn(),
-}))
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(),
@@ -41,14 +36,6 @@ function mockSupabase(estadoInicial: {
         error: null,
       })),
     },
-  }
-
-  vi.mocked(serverClient.createClient).mockResolvedValue(
-    serverSupabaseMock as unknown as Awaited<ReturnType<typeof serverClient.createClient>>
-  )
-
-  const supabaseMock = {
-    server: serverSupabaseMock,
     from: vi.fn((table: string) => {
       if (table === 'registro_auditoria') {
         let fromIndex = 0
@@ -83,11 +70,11 @@ function mockSupabase(estadoInicial: {
     }),
   }
 
-  vi.mocked(adminClient.createAdminClient).mockReturnValue(
-    supabaseMock as unknown as ReturnType<typeof adminClient.createAdminClient>
+  vi.mocked(serverClient.createClient).mockResolvedValue(
+    serverSupabaseMock as unknown as Awaited<ReturnType<typeof serverClient.createClient>>
   )
 
-  return supabaseMock
+  return serverSupabaseMock
 }
 
 describe('listAuditoriaAction', () => {
