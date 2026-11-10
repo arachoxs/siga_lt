@@ -26,8 +26,7 @@ BEGIN
       IF NEW.id_usuario IS DISTINCT FROM OLD.id_usuario
          OR NEW.activo IS DISTINCT FROM OLD.activo
          OR NEW.numero_documento IS DISTINCT FROM OLD.numero_documento
-         OR NEW.tipo_documento IS DISTINCT FROM OLD.tipo_documento
-         OR NEW.nombre_de_usuario IS DISTINCT FROM OLD.nombre_de_usuario THEN
+         OR NEW.tipo_documento IS DISTINCT FROM OLD.tipo_documento THEN
         RAISE EXCEPTION 'No tiene permisos para modificar campos administrativos o de identidad.';
       END IF;
     END IF;
