@@ -28,8 +28,9 @@ Para el contexto general del negocio, alcance, roles, reglas y límites del proy
   4. Relanzamiento de excepciones de redirección de Next.js (`NEXT_REDIRECT`).
   5. Mapea `DomainError` al mensaje visible en `ActionError`.
   6. Oculta excepciones no controladas bajo un mensaje genérico de servidor.
-- **`createAction({ schema, handler })`**: Fábrica estándar para acciones de sesión.
+- **`createAction({ schema, roles, handler })`**: Fábrica estándar para acciones de sesión.
   - Inyecta automáticamente `{ input, supabase }`, donde `supabase` es el cliente de sesión actual (`createClient()`).
+  - Opcionalmente recibe `roles` (`readonly RolUsuario[]`). Si se define, verifica sesión activa y comprueba que el usuario posea uno de los roles permitidos (usando el mensaje de error predeterminado); si no se provee o está vacío, se salta la validación de rol y sesión.
 - **`createAdminAction({ schema, errorMessage, handler })`**: Fábrica de acciones de superadministrador.
   - Verifica sesión y rol `SUPERADMINISTRADOR`.
   - Inyecta `{ input, supabase, user }`, donde `supabase` es el cliente administrativo con bypass/elevado (`createAdminClient()`).
@@ -80,6 +81,16 @@ Las operaciones de backend se organizan bajo `features/` separando responsabilid
 - **Ciclo TDD:** Test en rojo comprobado → Código mínimo → Test en verde comprobado.
 - **Principio de Caja Negra:** Los tests solo interactúan a través de la interfaz pública (inputs/outputs observables). Prohibido acoplar tests a detalles o estructuras internas (Sets, variables privadas, algoritmos). Si la implementación interna cambia sin alterar el contrato público, el test no debe romperse.
 - **Valores esperados independientes:** El valor esperado proviene de la especificación o criterio de aceptación, nunca calculado con la misma lógica del código bajo prueba.
+
+---
+
+## 7. Esquemas Compartidos y Paginación (`lib/schemas/`)
+- **`lib/schemas/pagination.schemas.ts`**:
+  - `paginationParamsSchema`: Esquema Zod estándar para solicitudes paginadas (`pagina >= 1` con valor por defecto `1`, `limite` entre 1 y 100 con valor por defecto `10`, con coacción numérica automática desde `searchParams` o formularios).
+  - `PaginationParams`: Tipo TypeScript inferido de los parámetros de paginación (`z.infer<typeof paginationParamsSchema>`).
+  - `PaginatedResult<T>`: Interfaz genérica para el contrato de respuestas paginadas (`items: T[]`, `total: number`, `pagina: number`, `limite: number`, `totalPaginas: number`).
+  - **Regla DRY:** Todas las Server Actions, servicios y tablas que consulten colecciones paginadas (como `personal`, `auditoria`, etc.) deben reutilizar o extender este esquema base (`paginationParamsSchema.extend({ ... })`) para mantener contratos de paginación homogéneos.
+
 
 <!-- BEGIN:nextjs-agent-rules -->
 

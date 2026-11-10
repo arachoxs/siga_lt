@@ -1,5 +1,10 @@
 import { z } from 'zod'
 import { perfilBaseSchema } from '@/lib/schemas/usuario.schemas'
+import {
+  paginationParamsSchema,
+  PaginationParams,
+  PaginatedResult,
+} from '@/lib/schemas/pagination.schemas'
 
 export const rolPersonalEnum = z.enum(['ADMINISTRATIVO', 'EDUCADOR'], {
   message: 'Rol inválido. Solo se permite ADMINISTRATIVO o EDUCADOR',
@@ -62,14 +67,9 @@ export const desactivarPersonalSchema = z.object({
 
 export type DesactivarPersonalInput = z.infer<typeof desactivarPersonalSchema>
 
-export const listPersonalSchema = z
-  .object({
-    pagina: z.coerce.number().int().min(1).default(1),
-    limite: z.coerce.number().int().min(1).max(100).default(10),
-  })
-  .default({ pagina: 1, limite: 10 })
+export const listPersonalSchema = paginationParamsSchema
 
-export type ListPersonalInput = z.infer<typeof listPersonalSchema>
+export type ListPersonalInput = PaginationParams
 
 export interface PersonalColaborador {
   id_usuario: string
@@ -83,10 +83,4 @@ export interface PersonalColaborador {
   activo: boolean
 }
 
-export interface PaginatedPersonalResult {
-  items: PersonalColaborador[]
-  total: number
-  pagina: number
-  limite: number
-  totalPaginas: number
-}
+export type PaginatedPersonalResult = PaginatedResult<PersonalColaborador>

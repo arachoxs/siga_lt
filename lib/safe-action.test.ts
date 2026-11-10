@@ -138,6 +138,117 @@ describe('createAction pipeline', () => {
       supabase: fakeSessionClient,
     })
   })
+
+  it('se salta la validación de rol cuando no se pasan roles o la lista está vacía', async () => {
+    const fakeSessionClient = { auth: { getUser: vi.fn() } }
+    vi.mocked(serverClient.createClient).mockResolvedValue(
+      fakeSessionClient as unknown as Awaited<ReturnType<typeof serverClient.createClient>>
+    )
+
+    const actionSinRoles = createAction({
+      handler: async () => 'sin-roles',
+    })
+    const actionRolesVacios = createAction({
+      roles: [],
+      handler: async () => 'roles-vacios',
+    })
+
+    const res1 = await actionSinRoles()
+    const res2 = await actionRolesVacios()
+
+    expect(res1).toEqual({ success: true, data: 'sin-roles' })
+    expect(res2).toEqual({ success: true, data: 'roles-vacios' })
+    expect(fakeSessionClient.auth.getUser).not.toHaveBeenCalled()
+  })
+
+  it('rechaza la acción cuando se especifican roles y no hay sesión activa', async () => {
+    vi.mocked(serverClient.createClient).mockResolvedValue({
+      auth: {
+        getUser: vi.fn(async () => ({
+          data: { user: null },
+          error: null,
+        })),
+      },
+    } as unknown as Awaited<ReturnType<typeof serverClient.createClient>>)
+
+    const action = createAction({
+      roles: ['SUPERADMINISTRADOR'],
+      handler: async () => 'ok',
+    })
+
+    const result = await action()
+
+    expect(result).toEqual({
+      success: false,
+      error: 'Sesión no válida o expirada.',
+    })
+  })
+
+  it('rechaza la acción con el mensaje predeterminado cuando el rol del usuario no está permitido', async () => {
+    vi.mocked(serverClient.createClient).mockResolvedValue({
+      auth: {
+        getUser: vi.fn(async () => ({
+          data: {
+            user: {
+              id: 'user-1',
+              app_metadata: { rol: 'ESTUDIANTE' },
+            },
+          },
+          error: null,
+        })),
+      },
+    } as unknown as Awaited<ReturnType<typeof serverClient.createClient>>)
+
+    const action = createAction({
+      roles: ['EDUCADOR', 'ADMINISTRATIVO'],
+      handler: async () => 'ok',
+    })
+
+    const result = await action()
+
+    expect(result).toEqual({
+      success: false,
+      error: 'No tiene permisos para realizar esta acción.',
+    })
+  })
+
+  it('ejecuta el handler cuando el usuario tiene un rol válido', async () => {
+    const mockUser = {
+      id: 'user-profesor',
+      app_metadata: { rol: 'EDUCADOR' },
+    }
+    const fakeSessionClient = {
+      auth: {
+        getUser: vi.fn(async () => ({
+          data: { user: mockUser },
+          error: null,
+        })),
+      },
+    }
+    vi.mocked(serverClient.createClient).mockResolvedValue(
+      fakeSessionClient as unknown as Awaited<ReturnType<typeof serverClient.createClient>>
+    )
+
+    let contextCapturado: unknown = null
+    const action = createAction({
+      roles: ['EDUCADOR', 'ADMINISTRATIVO'],
+      handler: async (ctx) => {
+        contextCapturado = ctx
+        return { autorizado: true }
+      },
+    })
+
+    const result = await action()
+
+    expect(result).toEqual({
+      success: true,
+      data: { autorizado: true },
+    })
+    expect(contextCapturado).toEqual({
+      input: undefined,
+      supabase: fakeSessionClient,
+    })
+  })
 })
 
 describe('createAdminAction pipeline', () => {

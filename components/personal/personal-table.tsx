@@ -14,16 +14,16 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { TablePaginationFooter } from "@/components/ui/table-pagination-footer";
 import { listPersonalAction } from "@/features/personal/personal.actions";
 import {
   PaginatedPersonalResult,
   PersonalColaborador,
 } from "@/features/personal/personal.schemas";
-import { CaretLeft, CaretRight, Users, UserMinus } from "@phosphor-icons/react";
+import { Users } from "@phosphor-icons/react";
 import { DesactivarPersonalDialog } from "./desactivar-personal-dialog";
 
 interface PersonalTableProps {
@@ -198,32 +198,12 @@ export function PersonalTable({ initialData }: PersonalTableProps) {
           )}
         </CardContent>
 
-        <CardFooter className="flex flex-col sm:flex-row items-center justify-between gap-4 border-t pt-2!">
-          <div className="text-xs text-muted-foreground">
-            Página <span className="font-medium text-foreground">{pagina}</span>{" "}
-            de{" "}
-            <span className="font-medium text-foreground">{totalPaginas}</span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              isDisabled={pagina <= 1 || isPending}
-              onClick={() => cargarPagina(pagina - 1)}>
-              <CaretLeft data-icon="inline-start" />
-              Anterior
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              isDisabled={pagina >= totalPaginas || isPending}
-              onClick={() => cargarPagina(pagina + 1)}>
-              Siguiente
-              <CaretRight data-icon="inline-end" />
-            </Button>
-          </div>
-        </CardFooter>
+        <TablePaginationFooter
+          pagina={pagina}
+          totalPaginas={totalPaginas}
+          isPending={isPending}
+          onPaginaChange={cargarPagina}
+        />
       </Card>
 
       <DesactivarPersonalDialog
