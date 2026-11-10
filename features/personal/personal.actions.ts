@@ -11,8 +11,8 @@ import { personalService } from "./personal.service";
 export const registerPersonalAction = createAdminAction({
   schema: registerPersonalSchema,
   errorMessage: "No tiene permisos para registrar personal interno.",
-  handler: async ({ input, adminSupabase }) => {
-    return await personalService.registerPersonal(adminSupabase, input);
+  handler: async ({ input, supabase }) => {
+    return await personalService.registerPersonal(supabase, input);
   },
 });
 
@@ -30,7 +30,7 @@ export const desactivarPersonalAction = createAdminAction({
 export const listPersonalAction = createAdminAction({
   schema: listPersonalSchema,
   errorMessage: "No tiene permisos para consultar el personal interno.",
-  handler: async ({ input, adminSupabase }) => {
-    return await personalService.listPersonal(adminSupabase, input);
+  handler: async ({ input, supabase }) => {
+    return await personalService.listPersonal(supabase, input);
   },
 });

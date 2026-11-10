@@ -21,13 +21,18 @@ Para el contexto general del negocio, alcance, roles, reglas y límites del proy
 
 ### `lib/safe-action.ts`
 - Contrato tipado `ActionResponse<T>`.
-- Función de orden superior `createAction({ schema, handler })`:
+- **`createBaseAction({ schema, handler })`**: Plantilla base agnóstica de Supabase.
   1. Normaliza `FormData` u objetos planos.
   2. Valida la entrada con el esquema Zod y retorna `fieldErrors` tipados.
-  3. Ejecuta el handler inyectándole el input validado.
+  3. Ejecuta el handler inyectándole el `{ input }` validado.
   4. Relanzamiento de excepciones de redirección de Next.js (`NEXT_REDIRECT`).
   5. Mapea `DomainError` al mensaje visible en `ActionError`.
   6. Oculta excepciones no controladas bajo un mensaje genérico de servidor.
+- **`createAction({ schema, handler })`**: Fábrica estándar para acciones de sesión.
+  - Inyecta automáticamente `{ input, supabase }`, donde `supabase` es el cliente de sesión actual (`createClient()`).
+- **`createAdminAction({ schema, errorMessage, handler })`**: Fábrica de acciones de superadministrador.
+  - Verifica sesión y rol `SUPERADMINISTRADOR`.
+  - Inyecta `{ input, supabase, user }`, donde `supabase` es el cliente administrativo con bypass/elevado (`createAdminClient()`).
 
 ---
 
@@ -47,7 +52,7 @@ Las operaciones de backend se organizan bajo `features/` separando responsabilid
   - Lanza `DomainError` ante fallos de autenticación o reglas de negocio.
 - **`<modulo>.actions.ts`:**
   - Capa de transporte con directiva `'use server'`.
-  - Resuelve el cliente de Supabase de sesión (`createClient()`).
+  - Recibe el cliente `supabase` inyectado automáticamente según la fábrica (`createAction` o `createAdminAction`).
   - Delega la lógica de negocio al servicio.
   - Orquesta redirecciones web (`redirect('/')`).
 

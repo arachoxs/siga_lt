@@ -146,8 +146,11 @@ function mockSupabase(estadoInicial: {
           inserciones[table].push(payload)
           return { data: payload, error: null }
         }),
+        update: mockUpdate,
       }
     }),
+    _mockUpdate: mockUpdate,
+    _mockUpdateEq: mockUpdateEq,
     auth: {
       admin: {
         inviteUserByEmail: vi.fn(async (email: string) => {
@@ -422,9 +425,9 @@ describe('desactivarPersonalAction', () => {
       success: true,
       data: { success: true },
     })
-    expect(supabase.server.from).toHaveBeenCalledWith('usuario')
-    expect(supabase.server._mockUpdate).toHaveBeenCalledWith({ activo: false })
-    expect(supabase.server._mockUpdateEq).toHaveBeenCalledWith('id_usuario', targetUserId)
+    expect(supabase.from).toHaveBeenCalledWith('usuario')
+    expect(supabase._mockUpdate).toHaveBeenCalledWith({ activo: false })
+    expect(supabase._mockUpdateEq).toHaveBeenCalledWith('id_usuario', targetUserId)
   })
 
   it('valida la entrada y rechaza identificadores con formato no válido', async () => {

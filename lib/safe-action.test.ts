@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { z } from 'zod'
-import { createAction, createAdminAction } from './safe-action'
+import { createBaseAction, createAction, createAdminAction } from './safe-action'
 import { DomainError } from './errors'
 import * as serverClient from '@/lib/supabase/server'
 import * as adminClient from '@/lib/supabase/admin'
@@ -13,14 +13,14 @@ vi.mock('@/lib/supabase/admin', () => ({
   createAdminClient: vi.fn(),
 }))
 
-describe('createAction pipeline', () => {
+describe('createBaseAction pipeline', () => {
   it('retorna error de validación cuando los datos no cumplen con el schema', async () => {
     const schema = z.object({
       email: z.string().email('Correo inválido'),
       age: z.coerce.number().min(18, 'Debe ser mayor de edad'),
     })
 
-    const action = createAction({
+    const action = createBaseAction({
       schema,
       handler: async () => 'ok',
     })
@@ -42,7 +42,7 @@ describe('createAction pipeline', () => {
   })
 
   it('captura DomainError y expone su mensaje en ActionError', async () => {
-    const action = createAction({
+    const action = createBaseAction({
       handler: async () => {
         throw new DomainError('Credenciales incorrectas', 'INVALID_CREDENTIALS')
       },
@@ -57,7 +57,7 @@ describe('createAction pipeline', () => {
   })
 
   it('oculta errores no controlados y expone un mensaje genérico de servidor', async () => {
-    const action = createAction({
+    const action = createBaseAction({
       handler: async () => {
         throw new Error('Database connection failed - secret credentials leaked')
       },
@@ -76,7 +76,7 @@ describe('createAction pipeline', () => {
       digest: 'NEXT_REDIRECT;replace;/admin;307;',
     })
 
-    const action = createAction({
+    const action = createBaseAction({
       handler: async () => {
         throw redirectError
       },
@@ -90,7 +90,7 @@ describe('createAction pipeline', () => {
       name: z.string(),
     })
 
-    const action = createAction({
+    const action = createBaseAction({
       schema,
       handler: async ({ input }) => {
         return { greeting: `Hola ${input.name}` }
@@ -102,6 +102,40 @@ describe('createAction pipeline', () => {
     expect(result).toEqual({
       success: true,
       data: { greeting: 'Hola Juan' },
+    })
+  })
+})
+
+describe('createAction pipeline', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+  })
+
+  it('resuelve e inyecta automáticamente el cliente de Supabase de sesión', async () => {
+    const fakeSessionClient = { auth: { fake: 'session-client' } }
+    vi.mocked(serverClient.createClient).mockResolvedValue(
+      fakeSessionClient as unknown as Awaited<ReturnType<typeof serverClient.createClient>>
+    )
+
+    let contextCapturado: unknown = null
+    const action = createAction({
+      schema: z.object({ id: z.number() }),
+      handler: async (ctx) => {
+        contextCapturado = ctx
+        return { ok: true }
+      },
+    })
+
+    const result = await action({ id: 10 })
+
+    expect(result).toEqual({
+      success: true,
+      data: { ok: true },
+    })
+    expect(serverClient.createClient).toHaveBeenCalled()
+    expect(contextCapturado).toEqual({
+      input: { id: 10 },
+      supabase: fakeSessionClient,
     })
   })
 })
@@ -163,7 +197,7 @@ describe('createAdminAction pipeline', () => {
     expect(handlerMock).not.toHaveBeenCalled()
   })
 
-  it('ejecuta el handler inyectando sesión, supabase y adminSupabase cuando el usuario es SUPERADMINISTRADOR', async () => {
+  it('ejecuta el handler inyectando supabase (admin) y user cuando el usuario es SUPERADMINISTRADOR', async () => {
     const mockUser = {
       id: 'superadmin-id',
       app_metadata: { rol: 'SUPERADMINISTRADOR' },
@@ -203,9 +237,8 @@ describe('createAdminAction pipeline', () => {
     })
     expect(contextCapturado).toEqual({
       input: undefined,
+      supabase: fakeAdminSupabase,
       user: mockUser,
-      supabase: fakeServerSupabase,
-      adminSupabase: fakeAdminSupabase,
     })
   })
 })
