@@ -143,4 +143,34 @@ describe('listAuditoriaAction', () => {
       expect(item.fecha_creacion).toBe('2026-11-10T17:00:00.000Z')
     }
   })
+
+  it('rechaza la consulta si el usuario no está autenticado', async () => {
+    mockSupabase({
+      rolUsuarioActual: null,
+      idUsuarioActual: null,
+    })
+
+    const result = await listAuditoriaAction({ pagina: 1, limite: 10 })
+
+    expect(result).toEqual({
+      success: false,
+      error: 'Sesión no válida o expirada.',
+    })
+  })
+
+  it.each(['ADMINISTRATIVO', 'EDUCADOR', 'ESTUDIANTE'])(
+    'deniega el acceso si el rol es %s',
+    async (rolNoAutorizado) => {
+      mockSupabase({
+        rolUsuarioActual: rolNoAutorizado,
+      })
+
+      const result = await listAuditoriaAction({ pagina: 1, limite: 10 })
+
+      expect(result).toEqual({
+        success: false,
+        error: 'No tiene permisos para consultar el historial de auditoría.',
+      })
+    }
+  )
 })
