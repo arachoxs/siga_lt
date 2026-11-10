@@ -28,97 +28,9 @@ import {
   CaretRight,
   ClockCounterClockwise,
   Eye,
-  Flask,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { AuditoriaDetalleDialog } from "./auditoria-detalle-dialog";
-
-// Datos artificiales representativos para pruebas de visualización y verificación manual
-const DATOS_AUDITORIA_MOCK: RegistroAuditoria[] = [
-  {
-    id_auditoria: 101,
-    tabla_afectada: "usuario",
-    operacion: "UPDATE",
-    id_registro: "b3c4d5e6-7890-4abc-def1-234567890abc",
-    id_autor: "f47ac10b-58cc-4372-a567-0e02b2c3d479",
-    fecha_creacion: new Date(Date.now() - 5 * 60 * 1000).toISOString(), // Hace 5 minutos
-    datos_previos: {
-      id_usuario: "b3c4d5e6-7890-4abc-def1-234567890abc",
-      nombre: "Carlos",
-      apellidos: "Gómez",
-      email: "carlos.gomez@lucytejada.edu.co",
-      activo: true,
-      genero: "MASCULINO",
-      ciudad_origen: "Pereira",
-    },
-    datos_nuevos: {
-      id_usuario: "b3c4d5e6-7890-4abc-def1-234567890abc",
-      nombre: "Carlos Alberto",
-      apellidos: "Gómez Salazar",
-      email: "carlos.gomez@lucytejada.edu.co",
-      activo: false,
-      genero: "MASCULINO",
-      ciudad_origen: "Pereira",
-    },
-  },
-  {
-    id_auditoria: 102,
-    tabla_afectada: "usuario",
-    operacion: "INSERT",
-    id_registro: "a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d",
-    id_autor: "f47ac10b-58cc-4372-a567-0e02b2c3d479",
-    fecha_creacion: new Date(Date.now() - 35 * 60 * 1000).toISOString(), // Hace 35 minutos
-    datos_previos: null,
-    datos_nuevos: {
-      id_usuario: "a1b2c3d4-e5f6-7a8b-9c0d-1e2f3a4b5c6d",
-      nombre_de_usuario: "ana.mendoza",
-      nombre: "Ana María",
-      apellidos: "Mendoza Ríos",
-      tipo_documento: "CC",
-      numero_documento: "1088123456",
-      genero: "FEMENINO",
-      pais_origen: "Colombia",
-      ciudad_origen: "Dosquebradas",
-      activo: true,
-    },
-  },
-  {
-    id_auditoria: 103,
-    tabla_afectada: "programa_academico",
-    operacion: "UPDATE",
-    id_registro: "3",
-    id_autor: "f47ac10b-58cc-4372-a567-0e02b2c3d479",
-    fecha_creacion: new Date(Date.now() - 2 * 3600 * 1000).toISOString(), // Hace 2 horas
-    datos_previos: {
-      id_programa: 3,
-      nombre: "Técnico en Artes Plásticas",
-      descripcion: "Formación inicial en dibujo y pintura tradicional.",
-      cupos_maximos: 20,
-    },
-    datos_nuevos: {
-      id_programa: 3,
-      nombre: "Técnico Laboral en Artes Plásticas y Visuales",
-      descripcion: "Formación integral en dibujo, escultura contemporánea y medios digitales.",
-      cupos_maximos: 35,
-    },
-  },
-  {
-    id_auditoria: 104,
-    tabla_afectada: "matricula",
-    operacion: "DELETE",
-    id_registro: "18:4",
-    id_autor: null, // Generado por acción automática del sistema
-    fecha_creacion: new Date(Date.now() - 24 * 3600 * 1000).toISOString(), // Hace 1 día
-    datos_previos: {
-      id_matricula: 18,
-      id_grupo: 4,
-      id_estudiante: "e7f8a9b0-1c2d-3e4f-5a6b-7c8d9e0f1a2b",
-      fecha_inscripcion: "2026-02-15",
-      motivo_retiro: "Cambio de jornada académica",
-    },
-    datos_nuevos: null,
-  },
-];
 
 interface AuditoriaTableProps {
   initialData?: PaginatedAuditoriaResult;
@@ -145,11 +57,11 @@ export function AuditoriaTable({ initialData }: AuditoriaTableProps) {
   const [pagina, setPagina] = useState(initialData?.pagina ?? 1);
   const [data, setData] = useState<PaginatedAuditoriaResult>(
     initialData ?? {
-      items: DATOS_AUDITORIA_MOCK,
-      total: DATOS_AUDITORIA_MOCK.length,
+      items: [],
+      total: 0,
       pagina: 1,
       limite: 10,
-      totalPaginas: 1,
+      totalPaginas: 0,
     }
   );
   const [isPending, startTransition] = useTransition();
@@ -164,19 +76,8 @@ export function AuditoriaTable({ initialData }: AuditoriaTableProps) {
       const res = await listAuditoriaAction({ pagina: nuevaPagina, limite: 10 });
 
       if (res.success && res.data) {
-        // Si la base de datos ya tiene registros reales, los usamos; si está vacía, mostramos los mocks para pruebas
-        if (res.data.items.length > 0) {
-          setData(res.data);
-          setPagina(nuevaPagina);
-        } else {
-          setData({
-            items: DATOS_AUDITORIA_MOCK,
-            total: DATOS_AUDITORIA_MOCK.length,
-            pagina: 1,
-            limite: 10,
-            totalPaginas: 1,
-          });
-        }
+        setData(res.data);
+        setPagina(nuevaPagina);
       } else if (!res.success) {
         const errorMsg =
           res.error ?? "No fue posible cargar el historial de auditoría.";
@@ -204,12 +105,8 @@ export function AuditoriaTable({ initialData }: AuditoriaTableProps) {
       <Card className="w-full">
         <CardHeader>
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div className="flex items-center gap-2">
+            <div>
               <CardTitle>Historial de Trazabilidad y Cambios</CardTitle>
-              <Badge variant="outline" className="gap-1 text-xs font-normal border-dashed">
-                <Flask className="size-3 text-primary" />
-                Modo Pruebas Activo
-              </Badge>
             </div>
             {total > 0 && (
               <span className="text-xs text-muted-foreground font-medium">
