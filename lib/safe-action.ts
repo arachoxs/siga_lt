@@ -3,6 +3,7 @@ import { DomainError } from '@/lib/errors'
 import { createClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
 import { accessService } from '@/features/access/access.service'
+import type { RolUsuario } from '@/features/access/access.schemas'
 
 export type FieldErrors = Record<string, string[]>
 
@@ -58,9 +59,10 @@ export function createBaseAction<TSchema extends z.ZodTypeAny | undefined, TOutp
   }
 }
 
-// Wrapper de orden superior estándar: inyecta el cliente de Supabase de sesión actual
+// Wrapper de orden superior estándar: inyecta el cliente de Supabase de sesión actual y valida roles opcionalmente
 export function createAction<TSchema extends z.ZodTypeAny | undefined, TOutput>(options: {
   schema?: TSchema
+  roles?: readonly RolUsuario[]
   handler: (args: {
     input: TSchema extends z.ZodTypeAny ? z.infer<TSchema> : undefined
     supabase: Awaited<ReturnType<typeof createClient>>
@@ -70,6 +72,23 @@ export function createAction<TSchema extends z.ZodTypeAny | undefined, TOutput>(
     schema: options.schema,
     handler: async ({ input }) => {
       const supabase = await createClient()
+
+      if (options.roles && options.roles.length > 0) {
+        const {
+          data: { user },
+          error,
+        } = await supabase.auth.getUser()
+
+        if (error || !user) {
+          throw new DomainError('Sesión no válida o expirada.', 'UNAUTHORIZED')
+        }
+
+        accessService.verificarRol(
+          user.app_metadata?.rol,
+          options.roles as RolUsuario[]
+        )
+      }
+
       return await options.handler({ input, supabase })
     },
   })

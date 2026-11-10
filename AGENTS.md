@@ -28,8 +28,9 @@ Para el contexto general del negocio, alcance, roles, reglas y límites del proy
   4. Relanzamiento de excepciones de redirección de Next.js (`NEXT_REDIRECT`).
   5. Mapea `DomainError` al mensaje visible en `ActionError`.
   6. Oculta excepciones no controladas bajo un mensaje genérico de servidor.
-- **`createAction({ schema, handler })`**: Fábrica estándar para acciones de sesión.
+- **`createAction({ schema, roles, handler })`**: Fábrica estándar para acciones de sesión.
   - Inyecta automáticamente `{ input, supabase }`, donde `supabase` es el cliente de sesión actual (`createClient()`).
+  - Opcionalmente recibe `roles` (`readonly RolUsuario[]`). Si se define, verifica sesión activa y comprueba que el usuario posea uno de los roles permitidos (usando el mensaje de error predeterminado); si no se provee o está vacío, se salta la validación de rol y sesión.
 - **`createAdminAction({ schema, errorMessage, handler })`**: Fábrica de acciones de superadministrador.
   - Verifica sesión y rol `SUPERADMINISTRADOR`.
   - Inyecta `{ input, supabase, user }`, donde `supabase` es el cliente administrativo con bypass/elevado (`createAdminClient()`).

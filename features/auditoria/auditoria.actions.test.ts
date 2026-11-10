@@ -169,7 +169,7 @@ describe('listAuditoriaAction', () => {
 
       expect(result).toEqual({
         success: false,
-        error: 'No tiene permisos para consultar el historial de auditoría.',
+        error: 'No tiene permisos para realizar esta acción.',
       })
     }
   )
