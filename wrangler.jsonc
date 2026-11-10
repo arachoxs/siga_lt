@@ -25,6 +25,7 @@
 		"binding": "IMAGES"
 	},
 	"vars": {
+		"NEXT_PUBLIC_SITE_URL": "https://lucytejada.app",
 		"NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_AeP2qqlQleXiiVy0Bik35Q_ZFN0VrsP",
 		"NEXT_PUBLIC_SUPABASE_URL": "https://oumqkktawisydeodpnol.supabase.co"
 	},
