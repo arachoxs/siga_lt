@@ -1,5 +1,8 @@
 import { z } from 'zod'
 import { DomainError } from '@/lib/errors'
+import { createClient } from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
+import { accessService } from '@/features/access/access.service'
 
 export type FieldErrors = Record<string, string[]>
 
@@ -19,8 +22,8 @@ function isRedirectError(error: unknown): boolean {
   )
 }
 
-// Wrapper de orden superior para crear Server Actions declarativas y seguras
-export function createAction<TSchema extends z.ZodTypeAny | undefined, TOutput>(options: {
+// Plantilla base agnóstica para crear Server Actions con validación y manejo de errores estandarizado
+export function createBaseAction<TSchema extends z.ZodTypeAny | undefined, TOutput>(options: {
   schema?: TSchema
   handler: (args: { input: TSchema extends z.ZodTypeAny ? z.infer<TSchema> : undefined }) => Promise<TOutput>
 }) {
@@ -41,7 +44,7 @@ export function createAction<TSchema extends z.ZodTypeAny | undefined, TOutput>(
         input = parsed.data as (TSchema extends z.ZodTypeAny ? z.infer<TSchema> : undefined)
       }
 
-      // 2. Ejecución del caso de uso de negocio (RLS gobierna la seguridad en DB)
+      // 2. Ejecución del caso de uso
       const data = await options.handler({ input })
       return { success: true, data }
     } catch (error: unknown) {
@@ -53,4 +56,60 @@ export function createAction<TSchema extends z.ZodTypeAny | undefined, TOutput>(
       return { success: false, error: 'Ocurrió un error inesperado en el servidor. Por favor intente más tarde.' }
     }
   }
+}
+
+// Wrapper de orden superior estándar: inyecta el cliente de Supabase de sesión actual
+export function createAction<TSchema extends z.ZodTypeAny | undefined, TOutput>(options: {
+  schema?: TSchema
+  handler: (args: {
+    input: TSchema extends z.ZodTypeAny ? z.infer<TSchema> : undefined
+    supabase: Awaited<ReturnType<typeof createClient>>
+  }) => Promise<TOutput>
+}) {
+  return createBaseAction({
+    schema: options.schema,
+    handler: async ({ input }) => {
+      const supabase = await createClient()
+      return await options.handler({ input, supabase })
+    },
+  })
+}
+
+// Wrapper para acciones reservadas exclusivamente al SUPERADMINISTRADOR: inyecta el cliente administrativo y el usuario de sesión
+export function createAdminAction<TSchema extends z.ZodTypeAny | undefined, TOutput>(options: {
+  schema?: TSchema
+  errorMessage?: string
+  handler: (args: {
+    input: TSchema extends z.ZodTypeAny ? z.infer<TSchema> : undefined
+    supabase: ReturnType<typeof createAdminClient>
+    user: NonNullable<Awaited<ReturnType<Awaited<ReturnType<typeof createClient>>['auth']['getUser']>>['data']['user']>
+  }) => Promise<TOutput>
+}) {
+  return createBaseAction({
+    schema: options.schema,
+    handler: async ({ input }) => {
+      const sessionSupabase = await createClient()
+      const {
+        data: { user },
+        error,
+      } = await sessionSupabase.auth.getUser()
+
+      if (error || !user) {
+        throw new DomainError('Sesión no válida o expirada.', 'UNAUTHORIZED')
+      }
+
+      accessService.verificarRol(
+        user.app_metadata?.rol,
+        ['SUPERADMINISTRADOR'],
+        options.errorMessage ?? 'No tiene permisos para realizar esta acción.'
+      )
+
+      const adminSupabase = createAdminClient()
+      return await options.handler({
+        input,
+        supabase: adminSupabase,
+        user,
+      })
+    },
+  })
 }

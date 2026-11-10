@@ -1,17 +1,13 @@
 import { SupabaseClient } from "@supabase/supabase-js";
 import { DomainError } from "@/lib/errors";
-import { RegisterPersonalInput } from "./personal.schemas";
+import {
+  RegisterPersonalInput,
+  ListPersonalInput,
+  PaginatedPersonalResult,
+  PersonalColaborador,
+} from "./personal.schemas";
 
 export const personalService = {
-  isSuperadmin(rol?: string) {
-    if (rol !== "SUPERADMINISTRADOR") {
-      throw new DomainError(
-        "No tiene permisos para registrar personal interno.",
-        "FORBIDDEN",
-      );
-    }
-  },
-
   async registerPersonal(
     supabase: SupabaseClient,
     input: RegisterPersonalInput,
@@ -131,5 +127,38 @@ export const personalService = {
     }
 
     return { success: true };
+  },
+
+  async listPersonal(
+    supabase: SupabaseClient,
+    input: ListPersonalInput = { pagina: 1, limite: 10 }
+  ): Promise<PaginatedPersonalResult> {
+    const pagina = input.pagina ?? 1;
+    const limite = input.limite ?? 10;
+    const from = (pagina - 1) * limite;
+    const to = from + limite - 1;
+
+    const { data, count, error } = await supabase
+      .from("vista_personal")
+      .select("*", { count: "exact" })
+      .range(from, to);
+
+    if (error) {
+      throw new DomainError(
+        "Error al consultar el personal interno.",
+        "LIST_PERSONAL_FAILED"
+      );
+    }
+
+    const total = count ?? 0;
+    const totalPaginas = Math.ceil(total / limite);
+
+    return {
+      items: (data ?? []) as PersonalColaborador[],
+      total,
+      pagina,
+      limite,
+      totalPaginas,
+    };
   },
 };

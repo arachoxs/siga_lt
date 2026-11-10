@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { registerPersonalAction, desactivarPersonalAction } from './personal.actions'
+import { registerPersonalAction, desactivarPersonalAction, listPersonalAction } from './personal.actions'
+import { PersonalColaborador } from './personal.schemas'
 import * as adminClient from '@/lib/supabase/admin'
 import * as serverClient from '@/lib/supabase/server'
 
@@ -51,6 +52,8 @@ function mockSupabase(estadoInicial: {
   errorUpdateUserById?: { message: string } | null
   rolUsuarioActual?: string | null
   idUsuarioActual?: string | null
+  personalVista?: PersonalColaborador[]
+  totalPersonal?: number
 } = {}) {
   const usuarios = estadoInicial.usuarios ?? []
   const authEmails = new Set(estadoInicial.authEmails ?? [])
@@ -96,26 +99,58 @@ function mockSupabase(estadoInicial: {
 
   const supabaseMock = {
     server: serverSupabaseMock,
-    from: vi.fn((table: string) => ({
-      select: vi.fn(() => ({
-        eq: vi.fn((field: string, value: unknown) => ({
-          maybeSingle: vi.fn(async () => {
-            if (table === 'usuario') {
-              const row = usuarios.find((u) => u[field as keyof UsuarioFilaBD] === value)
-              return { data: row ?? null, error: null }
-            }
-            return { data: null, error: null }
+    from: vi.fn((table: string) => {
+      if (table === 'vista_personal') {
+        let fromIndex = 0
+        let toIndex = 9
+
+        const queryBuilder = {
+          order: vi.fn().mockReturnThis(),
+          range: vi.fn((from: number, to: number) => {
+            fromIndex = from
+            toIndex = to
+            return queryBuilder
           }),
-        })),
-      })),
-      insert: vi.fn(async (payload: unknown) => {
-        if (table === 'usuario' && errorInsertUsuario) {
-          return { data: null, error: errorInsertUsuario }
+          then<TResult = { data: PersonalColaborador[]; count: number; error: null | { message: string } }>(
+            onfulfilled?: (value: { data: PersonalColaborador[]; count: number; error: null | { message: string } }) => TResult | PromiseLike<TResult>
+          ): Promise<TResult> {
+            const list = estadoInicial.personalVista ?? []
+            const data = list.slice(fromIndex, toIndex + 1)
+            const count = estadoInicial.totalPersonal ?? list.length
+            const result = { data, count, error: null }
+            const promise = Promise.resolve(result)
+            return onfulfilled ? promise.then(onfulfilled) : (promise as unknown as Promise<TResult>)
+          },
         }
-        inserciones[table].push(payload)
-        return { data: payload, error: null }
-      }),
-    })),
+        return {
+          select: vi.fn(() => queryBuilder),
+        }
+      }
+
+      return {
+        select: vi.fn(() => ({
+          eq: vi.fn((field: string, value: unknown) => ({
+            maybeSingle: vi.fn(async () => {
+              if (table === 'usuario') {
+                const row = usuarios.find((u) => u[field as keyof UsuarioFilaBD] === value)
+                return { data: row ?? null, error: null }
+              }
+              return { data: null, error: null }
+            }),
+          })),
+        })),
+        insert: vi.fn(async (payload: unknown) => {
+          if (table === 'usuario' && errorInsertUsuario) {
+            return { data: null, error: errorInsertUsuario }
+          }
+          inserciones[table].push(payload)
+          return { data: payload, error: null }
+        }),
+        update: mockUpdate,
+      }
+    }),
+    _mockUpdate: mockUpdate,
+    _mockUpdateEq: mockUpdateEq,
     auth: {
       admin: {
         inviteUserByEmail: vi.fn(async (email: string) => {
@@ -334,7 +369,7 @@ describe('personal.actions (registerPersonalAction)', () => {
 
     expect(result).toEqual({
       success: false,
-      error: 'No tiene permisos para registrar personal interno.',
+      error: 'Sesión no válida o expirada.',
     })
   })
 
@@ -390,9 +425,9 @@ describe('desactivarPersonalAction', () => {
       success: true,
       data: { success: true },
     })
-    expect(supabase.server.from).toHaveBeenCalledWith('usuario')
-    expect(supabase.server._mockUpdate).toHaveBeenCalledWith({ activo: false })
-    expect(supabase.server._mockUpdateEq).toHaveBeenCalledWith('id_usuario', targetUserId)
+    expect(supabase.from).toHaveBeenCalledWith('usuario')
+    expect(supabase._mockUpdate).toHaveBeenCalledWith({ activo: false })
+    expect(supabase._mockUpdateEq).toHaveBeenCalledWith('id_usuario', targetUserId)
   })
 
   it('valida la entrada y rechaza identificadores con formato no válido', async () => {
@@ -403,5 +438,150 @@ describe('desactivarPersonalAction', () => {
       expect(result.fieldErrors).toBeDefined()
       expect(result.fieldErrors?.idUsuario).toBeDefined()
     }
+  })
+
+  it('rechaza la operación cuando el usuario no está autenticado', async () => {
+    mockSupabase({
+      rolUsuarioActual: null,
+    })
+
+    const result = await desactivarPersonalAction({
+      idUsuario: 'b2c3d4e5-f6a7-4b2c-9d3e-4f5a6b7c8d9e',
+    })
+
+    expect(result).toEqual({
+      success: false,
+      error: 'Sesión no válida o expirada.',
+    })
+  })
+
+  it('rechaza la operación cuando el usuario autenticado no tiene rol SUPERADMINISTRADOR', async () => {
+    mockSupabase({
+      rolUsuarioActual: 'EDUCADOR',
+    })
+
+    const result = await desactivarPersonalAction({
+      idUsuario: 'b2c3d4e5-f6a7-4b2c-9d3e-4f5a6b7c8d9e',
+    })
+
+    expect(result).toEqual({
+      success: false,
+      error: 'No tiene permisos para desactivar personal interno.',
+    })
+  })
+})
+
+describe('listPersonalAction', () => {
+  it('rechaza la consulta si el usuario no tiene rol de superadministrador', async () => {
+    mockSupabase({
+      rolUsuarioActual: 'EDUCADOR',
+    })
+
+    const result = await listPersonalAction({})
+
+    expect(result).toEqual({
+      success: false,
+      error: 'No tiene permisos para consultar el personal interno.',
+    })
+  })
+
+  it('retorna la lista de colaboradores con nombre completo, documento, email, rol, activo y metadatos de paginación por defecto', async () => {
+    const colaboradoresMock: PersonalColaborador[] = [
+      {
+        id_usuario: '11111111-1111-4111-8111-111111111111',
+        nombre_de_usuario: 'ana.perez',
+        nombre: 'Ana María',
+        apellidos: 'Pérez Gómez',
+        tipo_documento: 'CC',
+        numero_documento: '1088000001',
+        email: 'ana.perez@lucytejada.edu.co',
+        rol: 'ADMINISTRATIVO',
+        activo: true,
+      },
+      {
+        id_usuario: '22222222-2222-4222-8222-222222222222',
+        nombre_de_usuario: 'carlos.mendoza',
+        nombre: 'Carlos',
+        apellidos: 'Mendoza Ríos',
+        tipo_documento: 'CC',
+        numero_documento: '1088000002',
+        email: 'carlos.mendoza@lucytejada.edu.co',
+        rol: 'EDUCADOR',
+        activo: false,
+      },
+    ]
+
+    mockSupabase({
+      rolUsuarioActual: 'SUPERADMINISTRADOR',
+      personalVista: colaboradoresMock,
+      totalPersonal: 2,
+    })
+
+    const result = await listPersonalAction({})
+
+    expect(result).toEqual({
+      success: true,
+      data: {
+        items: colaboradoresMock,
+        total: 2,
+        pagina: 1,
+        limite: 10,
+        totalPaginas: 1,
+      },
+    })
+  })
+
+  it('retorna el bloque de colaboradores y cálculo de paginación según la página y límite solicitados', async () => {
+    const colaboradoresMock: PersonalColaborador[] = Array.from({ length: 15 }, (_, i) => ({
+      id_usuario: `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
+      nombre_de_usuario: `colaborador${i + 1}`,
+      nombre: `Colaborador ${i + 1}`,
+      apellidos: `Apellido ${i + 1}`,
+      tipo_documento: 'CC',
+      numero_documento: `10880000${String(i + 1).padStart(2, '0')}`,
+      email: `colaborador${i + 1}@lucytejada.edu.co`,
+      rol: i % 2 === 0 ? 'EDUCADOR' : 'ADMINISTRATIVO',
+      activo: true,
+    }))
+
+    mockSupabase({
+      rolUsuarioActual: 'SUPERADMINISTRADOR',
+      personalVista: colaboradoresMock,
+      totalPersonal: 15,
+    })
+
+    const result = await listPersonalAction({ pagina: 2, limite: 10 })
+
+    expect(result).toEqual({
+      success: true,
+      data: {
+        items: colaboradoresMock.slice(10, 15),
+        total: 15,
+        pagina: 2,
+        limite: 10,
+        totalPaginas: 2,
+      },
+    })
+  })
+
+  it('retorna lista vacía y total 0 cuando no existen colaboradores registrados', async () => {
+    mockSupabase({
+      rolUsuarioActual: 'SUPERADMINISTRADOR',
+      personalVista: [],
+      totalPersonal: 0,
+    })
+
+    const result = await listPersonalAction({})
+
+    expect(result).toEqual({
+      success: true,
+      data: {
+        items: [],
+        total: 0,
+        pagina: 1,
+        limite: 10,
+        totalPaginas: 0,
+      },
+    })
   })
 })

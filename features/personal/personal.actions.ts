@@ -1,37 +1,36 @@
 "use server";
 
-import { createAction } from "@/lib/safe-action";
-import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
-import { registerPersonalSchema, desactivarPersonalSchema } from "./personal.schemas";
+import { createAdminAction } from "@/lib/safe-action";
+import {
+  registerPersonalSchema,
+  desactivarPersonalSchema,
+  listPersonalSchema,
+} from "./personal.schemas";
 import { personalService } from "./personal.service";
 
-export const registerPersonalAction = createAction({
+export const registerPersonalAction = createAdminAction({
   schema: registerPersonalSchema,
-  handler: async ({ input }) => {
-    const serverSupabase = await createClient();
-    const {
-      data: { user },
-    } = await serverSupabase.auth.getUser();
-
-    personalService.isSuperadmin(user?.app_metadata?.rol);
-
-    const adminSupabase = createAdminClient();
-    return await personalService.registerPersonal(adminSupabase, input);
+  errorMessage: "No tiene permisos para registrar personal interno.",
+  handler: async ({ input, supabase }) => {
+    return await personalService.registerPersonal(supabase, input);
   },
 });
 
-export const desactivarPersonalAction = createAction({
+export const desactivarPersonalAction = createAdminAction({
   schema: desactivarPersonalSchema,
-  handler: async ({ input }) => {
-    const serverSupabase = await createClient();
-    const {
-      data: { user },
-    } = await serverSupabase.auth.getUser();
-
-    return await personalService.desactivarPersonal(serverSupabase, {
+  errorMessage: "No tiene permisos para desactivar personal interno.",
+  handler: async ({ input, user, supabase }) => {
+    return await personalService.desactivarPersonal(supabase, {
       idUsuario: input.idUsuario,
-      idUsuarioSesion: user?.id,
+      idUsuarioSesion: user.id,
     });
+  },
+});
+
+export const listPersonalAction = createAdminAction({
+  schema: listPersonalSchema,
+  errorMessage: "No tiene permisos para consultar el personal interno.",
+  handler: async ({ input, supabase }) => {
+    return await personalService.listPersonal(supabase, input);
   },
 });

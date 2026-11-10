@@ -1,9 +1,11 @@
 import { SupabaseClient } from '@supabase/supabase-js'
+import { DomainError } from '@/lib/errors'
 import {
   AccessRequest,
   AccessDecision,
   ROUTE_POLICIES,
   esRolUsuario,
+  RolUsuario,
 } from './access.schemas'
 
 // Servicio puro de evaluación de acceso: cero dependencias de Next.js y Supabase
@@ -52,5 +54,15 @@ export const accessService = {
       .single()
 
     return Boolean(data?.activo)
+  },
+
+  verificarRol(
+    rol: unknown,
+    rolesPermitidos: RolUsuario[],
+    mensaje = 'No tiene permisos para realizar esta acción.'
+  ): void {
+    if (!rol || !rolesPermitidos.includes(rol as RolUsuario)) {
+      throw new DomainError(mensaje, 'FORBIDDEN')
+    }
   },
 }

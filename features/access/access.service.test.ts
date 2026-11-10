@@ -1,5 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { SupabaseClient } from '@supabase/supabase-js'
+import { DomainError } from '@/lib/errors'
 import { accessService } from './access.service'
 
 function mockSupabase(opciones: {
@@ -205,5 +206,53 @@ describe('accessService.esUsuarioActivo', () => {
     const supabaseError = mockSupabase({ error: { message: 'Row not found' } })
     const resultError = await accessService.esUsuarioActivo(supabaseError.client, 'user-inexistente')
     expect(resultError).toBe(false)
+  })
+})
+
+describe('accessService.verificarRol', () => {
+  it('permite el acceso cuando el rol del usuario está dentro de los roles permitidos', () => {
+    expect(() =>
+      accessService.verificarRol('SUPERADMINISTRADOR', ['SUPERADMINISTRADOR'])
+    ).not.toThrow()
+
+    expect(() =>
+      accessService.verificarRol('ADMINISTRATIVO', ['SUPERADMINISTRADOR', 'ADMINISTRATIVO'])
+    ).not.toThrow()
+
+    expect(() =>
+      accessService.verificarRol('EDUCADOR', ['EDUCADOR'])
+    ).not.toThrow()
+
+    expect(() =>
+      accessService.verificarRol('ESTUDIANTE', ['ESTUDIANTE'])
+    ).not.toThrow()
+  })
+
+  it('lanza DomainError cuando el rol del usuario no está dentro de los roles permitidos o es nulo', () => {
+    expect(() =>
+      accessService.verificarRol('EDUCADOR', ['SUPERADMINISTRADOR'])
+    ).toThrowError('No tiene permisos para realizar esta acción.')
+
+    expect(() =>
+      accessService.verificarRol(null, ['ADMINISTRATIVO'])
+    ).toThrowError('No tiene permisos para realizar esta acción.')
+
+    expect(() =>
+      accessService.verificarRol(undefined, ['SUPERADMINISTRADOR', 'ADMINISTRATIVO'])
+    ).toThrowError('No tiene permisos para realizar esta acción.')
+
+    expect(() =>
+      accessService.verificarRol('ESTUDIANTE', ['EDUCADOR'], 'Mensaje personalizado')
+    ).toThrowError('Mensaje personalizado')
+
+    try {
+      accessService.verificarRol('ESTUDIANTE', ['EDUCADOR'])
+      expect.fail('Debería haber lanzado un DomainError')
+    } catch (error) {
+      expect(error).toBeInstanceOf(DomainError)
+      if (error instanceof DomainError) {
+        expect(error.code).toBe('FORBIDDEN')
+      }
+    }
   })
 })
