@@ -53,7 +53,8 @@ export function createBaseAction<TSchema extends z.ZodTypeAny | undefined, TOutp
       if (isRedirectError(error)) throw error
       // Exponer mensajes controlados de negocio
       if (error instanceof DomainError) return { success: false, error: error.message }
-      // Ocultar excepciones técnicas no controladas
+      // Ocultar excepciones técnicas no controladas al cliente pero registrarlas en observabilidad
+      console.error('[Action Error]:', error)
       return { success: false, error: 'Ocurrió un error inesperado en el servidor. Por favor intente más tarde.' }
     }
   }
