@@ -1,27 +1,6 @@
-import { describe, it, expect, vi } from 'vitest'
-import { SupabaseClient } from '@supabase/supabase-js'
+import { describe, it, expect } from 'vitest'
 import { DomainError } from '@/lib/errors'
-import { accessService } from './access.service'
-
-function mockSupabase(opciones: {
-  activo?: boolean
-  error?: { message: string } | null
-} = {}) {
-  const data = opciones.error ? null : { activo: opciones.activo ?? true }
-  const error = opciones.error ?? null
-
-  const mockSingle = vi.fn().mockResolvedValue({ data, error })
-  const mockEq = vi.fn().mockReturnValue({ single: mockSingle })
-  const mockSelect = vi.fn().mockReturnValue({ eq: mockEq })
-  const mockFrom = vi.fn().mockReturnValue({ select: mockSelect })
-
-  return {
-    client: { from: mockFrom } as unknown as SupabaseClient,
-    from: mockFrom,
-    select: mockSelect,
-    eq: mockEq,
-  }
-}
+import { accessService, UsuarioConMetadata } from './access.service'
 
 describe('accessService.evaluateRequest', () => {
   it('permite acceso a rutas públicas universales (/) sin importar si está autenticado o no', () => {
@@ -187,25 +166,23 @@ describe('accessService.evaluateRequest', () => {
 })
 
 describe('accessService.esUsuarioActivo', () => {
-  it('retorna true cuando el usuario existe y está activo', async () => {
-    const supabase = mockSupabase({ activo: true })
-
-    const result = await accessService.esUsuarioActivo(supabase.client, 'user-1')
-
-    expect(result).toBe(true)
-    expect(supabase.from).toHaveBeenCalledWith('usuario')
-    expect(supabase.select).toHaveBeenCalledWith('activo')
-    expect(supabase.eq).toHaveBeenCalledWith('id_usuario', 'user-1')
+  it('retorna true exclusivamente si app_metadata.activo es true', () => {
+    const usuarioActivo: UsuarioConMetadata = { app_metadata: { activo: true } }
+    expect(accessService.esUsuarioActivo(usuarioActivo)).toBe(true)
   })
 
-  it('retorna false (fail-closed) si el usuario no está activo, no existe o falla la consulta', async () => {
-    const supabaseInactivo = mockSupabase({ activo: false })
-    const resultInactivo = await accessService.esUsuarioActivo(supabaseInactivo.client, 'user-inactivo')
-    expect(resultInactivo).toBe(false)
+  it('retorna false si app_metadata.activo es false, no está definido, o el usuario es nulo/indefinido', () => {
+    const usuarioInactivo: UsuarioConMetadata = { app_metadata: { activo: false } }
+    expect(accessService.esUsuarioActivo(usuarioInactivo)).toBe(false)
 
-    const supabaseError = mockSupabase({ error: { message: 'Row not found' } })
-    const resultError = await accessService.esUsuarioActivo(supabaseError.client, 'user-inexistente')
-    expect(resultError).toBe(false)
+    const usuarioSinActivo: UsuarioConMetadata = { app_metadata: {} }
+    expect(accessService.esUsuarioActivo(usuarioSinActivo)).toBe(false)
+
+    const usuarioSinMetadata: UsuarioConMetadata = {}
+    expect(accessService.esUsuarioActivo(usuarioSinMetadata)).toBe(false)
+
+    expect(accessService.esUsuarioActivo(null)).toBe(false)
+    expect(accessService.esUsuarioActivo(undefined)).toBe(false)
   })
 })
 
