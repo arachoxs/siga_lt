@@ -42,7 +42,11 @@ function mockEntorno(config: MockSessionConfig = {}) {
       ? null
       : ({
           id: config.user?.id ?? "user-1",
-          app_metadata: { rol: config.role ?? "SUPERADMINISTRADOR" },
+          app_metadata: {
+            rol: config.role ?? "SUPERADMINISTRADOR",
+            activo: config.estaActivo ?? true,
+            ...config.user?.app_metadata,
+          },
           ...config.user,
         } as unknown as User);
 
@@ -52,7 +56,7 @@ function mockEntorno(config: MockSessionConfig = {}) {
     supabase: mockSupabase,
   });
 
-  vi.mocked(accessService.esUsuarioActivo).mockResolvedValue(
+  vi.mocked(accessService.esUsuarioActivo).mockReturnValue(
     config.estaActivo ?? true,
   );
 
@@ -132,9 +136,12 @@ describe("proxy (root orchestrator)", () => {
     expect(result.cookies.get("session-token")?.value).toBe("admin-token");
   });
 
-  it("invalida la sesión activa y revoca el acceso si el usuario en sesión figura inactivo en base de datos", async () => {
-    const { mockSupabase, mockSignOut } = mockEntorno({
-      user: { id: "admin-inactivo-id" },
+  it("invalida la sesión activa y revoca el acceso si el usuario en sesión tiene app_metadata.activo en false", async () => {
+    const { mockSignOut } = mockEntorno({
+      user: {
+        id: "admin-inactivo-id",
+        app_metadata: { rol: "ADMINISTRATIVO", activo: false },
+      },
       role: "ADMINISTRATIVO",
       cookies: { "session-token": "admin-inactivo" },
       estaActivo: false,
@@ -145,8 +152,10 @@ describe("proxy (root orchestrator)", () => {
     const result = await proxy(request);
 
     expect(accessService.esUsuarioActivo).toHaveBeenCalledWith(
-      mockSupabase,
-      "admin-inactivo-id",
+      expect.objectContaining({
+        id: "admin-inactivo-id",
+        app_metadata: expect.objectContaining({ activo: false }),
+      }),
     );
     expect(mockSignOut).toHaveBeenCalled();
     expect(accessService.evaluateRequest).toHaveBeenCalledWith({
