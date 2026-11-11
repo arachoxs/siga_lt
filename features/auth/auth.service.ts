@@ -14,7 +14,7 @@ export const authService = {
       )
     }
 
-    const estaActivo = await accessService.esUsuarioActivo(supabase, data.user.id)
+    const estaActivo = accessService.esUsuarioActivo(data.user)
 
     if (!estaActivo) {
       await supabase.auth.signOut()
