@@ -282,12 +282,13 @@ describe('personal.actions (registerPersonalAction)', () => {
       })
     )
 
-    // 2. Debe haber asignado el rol en app_metadata
+    // 2. Debe haber asignado el rol y activo: true en app_metadata
     expect(supabase.auth.admin.updateUserById).toHaveBeenCalledWith(
       'e7f8a9b0-1234-4cde-8901-abcdef123456',
       {
         app_metadata: {
           rol: 'EDUCADOR',
+          activo: true,
         },
       }
     )
