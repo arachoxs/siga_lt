@@ -12,12 +12,11 @@ export async function proxy(request: NextRequest) {
   const { user: initialUser, response: supabaseResponse, supabase } = await updateSession(request)
 
   let user = initialUser
-  if (user && supabase) {
-    const estaActivo = await accessService.esUsuarioActivo(supabase, user.id)
-    if (!estaActivo) {
+  if (user && !accessService.esUsuarioActivo(user)) {
+    if (supabase) {
       await supabase.auth.signOut()
-      user = null
     }
+    user = null
   }
 
   const role = user?.app_metadata?.rol ?? null
