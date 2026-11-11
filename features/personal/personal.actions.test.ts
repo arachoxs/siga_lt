@@ -67,7 +67,7 @@ function mockSupabase(estadoInicial: {
     estadoInicial.idUsuarioActual !== undefined
       ? estadoInicial.idUsuarioActual
       : 'superadmin-sesion-id'
-  const inserciones: Record<string, unknown[]> = { usuario: [] }
+  const inserciones: Record<string, unknown[]> = { usuario: [], registro_auditoria: [] }
 
   const mockUpdateEq = vi.fn().mockResolvedValue({ error: null })
   const mockUpdate = vi.fn().mockReturnValue({ eq: mockUpdateEq })
@@ -426,9 +426,25 @@ describe('desactivarPersonalAction', () => {
       success: true,
       data: { success: true },
     })
-    expect(supabase.from).toHaveBeenCalledWith('usuario')
-    expect(supabase._mockUpdate).toHaveBeenCalledWith({ activo: false })
-    expect(supabase._mockUpdateEq).toHaveBeenCalledWith('id_usuario', targetUserId)
+    expect(supabase.auth.admin.updateUserById).toHaveBeenCalledWith(
+      targetUserId,
+      {
+        app_metadata: {
+          activo: false,
+        },
+      }
+    )
+    expect(supabase.from).toHaveBeenCalledWith('registro_auditoria')
+    expect(supabase._inserciones.registro_auditoria).toContainEqual(
+      expect.objectContaining({
+        tabla_afectada: 'usuario',
+        operacion: 'UPDATE',
+        id_registro: targetUserId,
+        datos_previos: { activo: true },
+        datos_nuevos: { activo: false },
+        id_autor: superadminId,
+      })
+    )
   })
 
   it('valida la entrada y rechaza identificadores con formato no válido', async () => {
