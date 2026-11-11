@@ -415,7 +415,6 @@ export type Database = {
       }
       usuario: {
         Row: {
-          activo: boolean
           apellidos: string
           ciudad_origen: string | null
           fecha_aceptacion_datos: string
@@ -429,7 +428,6 @@ export type Database = {
           tipo_documento: Database["public"]["Enums"]["tipo_documento_identidad"]
         }
         Insert: {
-          activo?: boolean
           apellidos: string
           ciudad_origen?: string | null
           fecha_aceptacion_datos?: string
@@ -443,7 +441,6 @@ export type Database = {
           tipo_documento: Database["public"]["Enums"]["tipo_documento_identidad"]
         }
         Update: {
-          activo?: boolean
           apellidos?: string
           ciudad_origen?: string | null
           fecha_aceptacion_datos?: string

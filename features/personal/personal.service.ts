@@ -115,15 +115,37 @@ export const personalService = {
       );
     }
 
-    const { error } = await supabase
-      .from("usuario")
-      .update({ activo: false })
-      .eq("id_usuario", params.idUsuario);
+    const { error: errorAuth } = await supabase.auth.admin.updateUserById(
+      params.idUsuario,
+      {
+        app_metadata: {
+          activo: false,
+        },
+      }
+    );
 
-    if (error) {
+    if (errorAuth) {
       throw new DomainError(
         "Error al desactivar la cuenta del colaborador.",
         "DEACTIVATE_USER_FAILED"
+      );
+    }
+
+    const { error: errorAudit } = await supabase
+      .from("registro_auditoria")
+      .insert({
+        tabla_afectada: "usuario",
+        operacion: "UPDATE",
+        id_registro: params.idUsuario,
+        datos_previos: { activo: true },
+        datos_nuevos: { activo: false },
+        id_autor: params.idUsuarioSesion ?? null,
+      });
+
+    if (errorAudit) {
+      throw new DomainError(
+        "Error al registrar la auditoría de desactivación.",
+        "AUDIT_CREATION_FAILED"
       );
     }
 
