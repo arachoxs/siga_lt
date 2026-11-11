@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { DomainError } from '@/lib/errors'
-import { accessService, UsuarioConMetadata } from './access.service'
+import { accessService } from './access.service'
+import { UsuarioConMetadata } from './access.schemas'
 
 describe('accessService.evaluateRequest', () => {
   it('permite acceso a rutas públicas universales (/) sin importar si está autenticado o no', () => {

@@ -1,4 +1,3 @@
-import { SupabaseClient } from '@supabase/supabase-js'
 import { DomainError } from '@/lib/errors'
 import {
   AccessRequest,
@@ -6,7 +5,10 @@ import {
   ROUTE_POLICIES,
   esRolUsuario,
   RolUsuario,
+  UsuarioConMetadata,
 } from './access.schemas'
+
+export type { UsuarioConMetadata }
 
 // Servicio puro de evaluación de acceso: cero dependencias de Next.js y Supabase
 export const accessService = {
@@ -46,14 +48,8 @@ export const accessService = {
     return { action: 'allow' }
   },
 
-  async esUsuarioActivo(supabase: SupabaseClient, idUsuario: string): Promise<boolean> {
-    const { data } = await supabase
-      .from('usuario')
-      .select('activo')
-      .eq('id_usuario', idUsuario)
-      .single()
-
-    return Boolean(data?.activo)
+  esUsuarioActivo(user?: UsuarioConMetadata | null): boolean {
+    return user?.app_metadata?.activo === true
   },
 
   verificarRol(

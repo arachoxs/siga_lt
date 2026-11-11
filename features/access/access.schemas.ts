@@ -19,6 +19,14 @@ export interface AccessRequest {
   role?: string | null
 }
 
+// Representa el contrato mínimo de usuario con app_metadata de sesión
+export interface UsuarioConMetadata {
+  app_metadata?: {
+    activo?: boolean
+    [key: string]: unknown
+  }
+}
+
 // Instrucción de enrutamiento devuelta por la evaluación pura
 export type AccessDecision =
   | { action: 'allow' }
