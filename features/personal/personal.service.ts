@@ -57,13 +57,14 @@ export const personalService = {
       );
     }
 
-    // 3. Blindaje de seguridad: Asignar el rol inmutable en app_metadata
+    // 3. Blindaje de seguridad: Asignar el rol inmutable y estado activo en app_metadata
     try {
       const { error: errorAppMeta } = await supabase.auth.admin.updateUserById(
         authData.user.id,
         {
           app_metadata: {
             rol: input.rol,
+            activo: true,
           },
         },
       );
