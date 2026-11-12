@@ -3,10 +3,27 @@ import react from '@vitejs/plugin-react'
 import path from 'path'
 
 export default defineConfig({
-  plugins: [react()],
   test: {
-    environment: 'jsdom',
     globals: true,
+    projects: [
+      {
+        extends: true,
+        plugins: [react()],
+        test: {
+          name: 'frontend',
+          environment: 'jsdom',
+          include: ['**/*.test.tsx'],
+        },
+      },
+      {
+        extends: true,
+        test: {
+          name: 'backend',
+          environment: 'node',
+          include: ['**/*.test.ts'],
+        },
+      },
+    ],
   },
   resolve: {
     alias: {
