@@ -8,8 +8,6 @@ import {
   UsuarioConMetadata,
 } from './access.schemas'
 
-export type { UsuarioConMetadata }
-
 // Servicio puro de evaluación de acceso: cero dependencias de Next.js y Supabase
 export const accessService = {
   evaluateRequest(req: AccessRequest): AccessDecision {
