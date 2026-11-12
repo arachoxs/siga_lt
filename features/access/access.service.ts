@@ -18,11 +18,9 @@ export const accessService = {
       return { action: 'allow' }
     }
 
-    // 2. Rutas solo para invitados: si ya hay sesión, enviar a página principal
-    if (policy?.type === 'guest-only') {
-      return req.isAuthenticated
-        ? { action: 'redirect', destination: '/' }
-        : { action: 'allow' }
+    // 2. Rutas solo para invitados (ej: /login): permitidas exclusivamente a no autenticados
+    if (policy?.type === 'guest-only' && !req.isAuthenticated) {
+      return { action: 'allow' }
     }
 
     // 3. Rutas privadas: denegar por defecto (Default Deny) si no está autenticado
@@ -30,13 +28,21 @@ export const accessService = {
       return { action: 'redirect', destination: '/login' }
     }
 
-    // 4. Onboarding obligatorio: si primerIngreso es true, solo puede acceder a /activar-cuenta
-    if (req.primerIngreso === true && req.pathname !== '/activar-cuenta') {
-      return { action: 'redirect', destination: '/activar-cuenta' }
+    // 4. Guardia único de Onboarding:
+    // Si debe activar cuenta, solo puede acceder a /activar-cuenta
+    if (req.primerIngreso === true) {
+      return req.pathname === '/activar-cuenta'
+        ? { action: 'allow' }
+        : { action: 'redirect', destination: '/activar-cuenta' }
     }
 
-    // Si ya completó su activación y trata de volver a /activar-cuenta, enviarlo al inicio
-    if (req.primerIngreso === false && req.pathname === '/activar-cuenta') {
+    // Si ya completó su activación, no puede volver a /activar-cuenta
+    if (req.pathname === '/activar-cuenta') {
+      return { action: 'redirect', destination: '/' }
+    }
+
+    // Si es guest-only y ya tiene sesión activa (y no está en onboarding), redirigir a /
+    if (policy?.type === 'guest-only') {
       return { action: 'redirect', destination: '/' }
     }
 
