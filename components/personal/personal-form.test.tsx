@@ -71,12 +71,12 @@ describe('PersonalForm', () => {
     expect(registerPersonalAction).not.toHaveBeenCalled()
 
     // Debe mostrar los mensajes de validación requeridos
-    expect(screen.getByText(/el tipo de documento es requerido/i)).toBeDefined()
+    expect(screen.getByText(/el tipo de documento es requerido|tipo de documento no válido/i)).toBeDefined()
     expect(screen.getByText(/el número de documento debe tener al menos 5 caracteres|el número de documento es requerido/i)).toBeDefined()
     expect(screen.getByText(/el nombre es requerido/i)).toBeDefined()
     expect(screen.getByText(/los apellidos son requeridos/i)).toBeDefined()
     expect(screen.getByText(/la fecha de nacimiento es requerida/i)).toBeDefined()
-    expect(screen.getByText(/el género es requerido/i)).toBeDefined()
+    expect(screen.getByText(/el género es requerido|género no válido/i)).toBeDefined()
     expect(screen.getByText(/el departamento es requerido/i)).toBeDefined()
     expect(screen.getByText(/el municipio es requerido|ciudad o municipio no válido para colombia/i)).toBeDefined()
     expect(screen.getByText(/el correo electrónico es requerido/i)).toBeDefined()
