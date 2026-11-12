@@ -67,4 +67,17 @@ describe('activarPasswordSchema', () => {
       expect(noCoincide.error.issues.some((i) => i.message.includes('no coinciden'))).toBe(true)
     }
   })
+
+  it('acepta contraseñas válidas que cumplen la política de seguridad y confirmación idéntica', () => {
+    const valida = activarPasswordSchema.safeParse({
+      password: 'MiContrasenaSegura2026@',
+      confirmacionPassword: 'MiContrasenaSegura2026@',
+    })
+
+    expect(valida.success).toBe(true)
+    if (valida.success) {
+      expect(valida.data.password).toBe('MiContrasenaSegura2026@')
+      expect(valida.data.confirmacionPassword).toBe('MiContrasenaSegura2026@')
+    }
+  })
 })
