@@ -1,11 +1,12 @@
 import { createServerClient } from '@supabase/ssr'
 import { NextResponse, type NextRequest } from 'next/server'
 import { type SupabaseClient, type User } from '@supabase/supabase-js'
+import type { Database } from './database.types'
 
 export interface SessionContext {
   user: User | null
   response: NextResponse
-  supabase: SupabaseClient
+  supabase: SupabaseClient<Database>
 }
 
 /**
@@ -28,7 +29,7 @@ export async function updateSession(request: NextRequest): Promise<SessionContex
     request,
   })
 
-  const supabase = createServerClient(
+  const supabase = createServerClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
