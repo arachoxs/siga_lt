@@ -30,6 +30,16 @@ export const accessService = {
       return { action: 'redirect', destination: '/login' }
     }
 
+    // 4. Onboarding obligatorio: si primerIngreso es true, solo puede acceder a /activar-cuenta
+    if (req.primerIngreso === true && req.pathname !== '/activar-cuenta') {
+      return { action: 'redirect', destination: '/activar-cuenta' }
+    }
+
+    // Si ya completó su activación y trata de volver a /activar-cuenta, enviarlo al inicio
+    if (req.primerIngreso === false && req.pathname === '/activar-cuenta') {
+      return { action: 'redirect', destination: '/' }
+    }
+
     const rolValido = esRolUsuario(req.role) ? req.role : null
 
     // 4. Verificar permisos específicos por rol en rutas restringidas

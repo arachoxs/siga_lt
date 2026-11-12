@@ -14,6 +14,7 @@ export interface AccessRequest {
   pathname: string
   isAuthenticated: boolean
   role?: string | null
+  primerIngreso?: boolean
 }
 
 // Representa el contrato mínimo de usuario con app_metadata de sesión
