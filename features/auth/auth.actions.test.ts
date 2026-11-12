@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { loginAction } from './auth.actions'
 import * as serverClient from '@/lib/supabase/server'
 import { redirect } from 'next/navigation'
+import { UsuarioConMetadata } from '@/features/access/access.schemas'
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(),
@@ -16,15 +17,13 @@ vi.mock('next/navigation', () => ({
   }),
 }))
 
-interface UsuarioFilaBD {
-  id_usuario: string
-  activo: boolean
+interface MockUsuarioAuth extends UsuarioConMetadata {
+  id: string
 }
 
 function mockSupabase(estadoInicial: {
-  usuario?: UsuarioFilaBD | null
   errorAuth?: { message: string } | null
-  usuarioAuth?: { id: string } | null
+  usuarioAuth?: MockUsuarioAuth | null
 } = {}) {
   const errorAuth = estadoInicial.errorAuth ?? null
   const usuarioAuth =
@@ -32,12 +31,7 @@ function mockSupabase(estadoInicial: {
       ? estadoInicial.usuarioAuth
       : errorAuth
       ? null
-      : { id: 'admin-1' }
-
-  const usuarioBD =
-    estadoInicial.usuario !== undefined
-      ? estadoInicial.usuario
-      : { id_usuario: usuarioAuth?.id ?? 'admin-1', activo: true }
+      : { id: 'admin-1', app_metadata: { activo: true } }
 
   const mockSignInWithPassword = vi.fn().mockImplementation(async () => {
     if (errorAuth) {
@@ -47,13 +41,7 @@ function mockSupabase(estadoInicial: {
   })
 
   const mockSignOut = vi.fn().mockResolvedValue({ error: null })
-
-  const mockSingle = vi.fn().mockImplementation(async () => {
-    return { data: usuarioBD, error: null }
-  })
-  const mockEq = vi.fn().mockReturnValue({ single: mockSingle })
-  const mockSelect = vi.fn().mockReturnValue({ eq: mockEq })
-  const mockFrom = vi.fn().mockReturnValue({ select: mockSelect })
+  const mockFrom = vi.fn()
 
   const supabaseMock = {
     auth: {
@@ -61,9 +49,6 @@ function mockSupabase(estadoInicial: {
       signOut: mockSignOut,
     },
     from: mockFrom,
-    _mockSingle: mockSingle,
-    _mockEq: mockEq,
-    _mockSelect: mockSelect,
   }
 
   vi.mocked(serverClient.createClient).mockResolvedValue(
@@ -121,8 +106,7 @@ describe('loginAction', () => {
 
   it('autentica credenciales válidas y redirige al espacio principal', async () => {
     const supabase = mockSupabase({
-      usuarioAuth: { id: 'admin-1' },
-      usuario: { id_usuario: 'admin-1', activo: true },
+      usuarioAuth: { id: 'admin-1', app_metadata: { activo: true } },
     })
 
     const formData = new FormData()
@@ -137,8 +121,7 @@ describe('loginAction', () => {
 
   it('rechaza el inicio de sesión y notifica si la cuenta de usuario se encuentra inactiva', async () => {
     const supabase = mockSupabase({
-      usuarioAuth: { id: 'inactivo-123' },
-      usuario: { id_usuario: 'inactivo-123', activo: false },
+      usuarioAuth: { id: 'inactivo-123', app_metadata: { activo: false } },
     })
 
     const formData = new FormData()
@@ -152,5 +135,6 @@ describe('loginAction', () => {
       error: 'Su cuenta se encuentra inactiva. Por favor comuníquese con la administración.',
     })
     expect(supabase.auth.signOut).toHaveBeenCalled()
+    expect(supabase.from).not.toHaveBeenCalled()
   })
 })

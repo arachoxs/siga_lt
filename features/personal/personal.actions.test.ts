@@ -67,7 +67,7 @@ function mockSupabase(estadoInicial: {
     estadoInicial.idUsuarioActual !== undefined
       ? estadoInicial.idUsuarioActual
       : 'superadmin-sesion-id'
-  const inserciones: Record<string, unknown[]> = { usuario: [] }
+  const inserciones: Record<string, unknown[]> = { usuario: [], registro_auditoria: [] }
 
   const mockUpdateEq = vi.fn().mockResolvedValue({ error: null })
   const mockUpdate = vi.fn().mockReturnValue({ eq: mockUpdateEq })
@@ -282,12 +282,13 @@ describe('personal.actions (registerPersonalAction)', () => {
       })
     )
 
-    // 2. Debe haber asignado el rol en app_metadata
+    // 2. Debe haber asignado el rol y activo: true en app_metadata
     expect(supabase.auth.admin.updateUserById).toHaveBeenCalledWith(
       'e7f8a9b0-1234-4cde-8901-abcdef123456',
       {
         app_metadata: {
           rol: 'EDUCADOR',
+          activo: true,
         },
       }
     )
@@ -425,9 +426,25 @@ describe('desactivarPersonalAction', () => {
       success: true,
       data: { success: true },
     })
-    expect(supabase.from).toHaveBeenCalledWith('usuario')
-    expect(supabase._mockUpdate).toHaveBeenCalledWith({ activo: false })
-    expect(supabase._mockUpdateEq).toHaveBeenCalledWith('id_usuario', targetUserId)
+    expect(supabase.auth.admin.updateUserById).toHaveBeenCalledWith(
+      targetUserId,
+      {
+        app_metadata: {
+          activo: false,
+        },
+      }
+    )
+    expect(supabase.from).toHaveBeenCalledWith('registro_auditoria')
+    expect(supabase._inserciones.registro_auditoria).toContainEqual(
+      expect.objectContaining({
+        tabla_afectada: 'usuario',
+        operacion: 'UPDATE',
+        id_registro: targetUserId,
+        datos_previos: { activo: true },
+        datos_nuevos: { activo: false },
+        id_autor: superadminId,
+      })
+    )
   })
 
   it('valida la entrada y rechaza identificadores con formato no válido', async () => {
