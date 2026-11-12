@@ -128,7 +128,7 @@ export function PersonalTable({ initialData }: PersonalTableProps) {
                   </TableHead>
                   <TableHead className="min-w-[160px]">Documento</TableHead>
                   <TableHead className="min-w-[240px]">
-                    Correo institucional
+                    Correo electrónico
                   </TableHead>
                   <TableHead className="min-w-[140px]">Rol</TableHead>
                   <TableHead className="min-w-[120px] text-right">

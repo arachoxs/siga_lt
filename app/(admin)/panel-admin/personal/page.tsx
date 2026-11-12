@@ -28,7 +28,7 @@ export default function PersonalAdminPage() {
                 Vincular nuevo colaborador
               </DialogTitle>
               <DialogDescription>
-                Ingrese los datos personales y el rol institucional para emitir
+                Ingrese los datos personales y el rol para emitir
                 la invitación por correo.
               </DialogDescription>
             </DialogHeader>

@@ -133,7 +133,7 @@ export function PersonalForm() {
           setFieldErrors(response.fieldErrors);
         }
       } else {
-        setSuccessMessage("Colaborador vinculado con éxito. Se ha enviado la invitación al correo electrónico institucional.");
+        setSuccessMessage("Colaborador vinculado con éxito. Se ha enviado la invitación al correo electrónico.");
         formRef.current?.reset();
         setDepartamentoSeleccionado("");
         setCiudadSeleccionada("");
@@ -415,7 +415,7 @@ export function PersonalForm() {
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="email">Correo electrónico institucional</Label>
+        <Label htmlFor="email">Correo electrónico</Label>
         <Input
           id="email"
           name="email"
