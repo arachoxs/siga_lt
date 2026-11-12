@@ -185,6 +185,59 @@ describe('accessService.esUsuarioActivo', () => {
     expect(accessService.esUsuarioActivo(null)).toBe(false)
     expect(accessService.esUsuarioActivo(undefined)).toBe(false)
   })
+
+  it('redirige a /activar-cuenta si un usuario autenticado con primerIngreso: true intenta acceder a una ruta privada o protegida', () => {
+    const intentoPanel = accessService.evaluateRequest({
+      pathname: '/panel',
+      isAuthenticated: true,
+      role: 'EDUCADOR',
+      primerIngreso: true,
+    })
+
+    expect(intentoPanel).toEqual({
+      action: 'redirect',
+      destination: '/activar-cuenta',
+    })
+
+    const intentoSubruta = accessService.evaluateRequest({
+      pathname: '/panel-admin/personal',
+      isAuthenticated: true,
+      role: 'ADMINISTRATIVO',
+      primerIngreso: true,
+    })
+
+    expect(intentoSubruta).toEqual({
+      action: 'redirect',
+      destination: '/activar-cuenta',
+    })
+  })
+
+  it('permite el acceso a /activar-cuenta si el usuario autenticado tiene primerIngreso: true', () => {
+    const decision = accessService.evaluateRequest({
+      pathname: '/activar-cuenta',
+      isAuthenticated: true,
+      role: 'EDUCADOR',
+      primerIngreso: true,
+    })
+
+    expect(decision).toEqual({
+      action: 'allow',
+    })
+  })
+
+  it('redirige a / si un usuario ya activado (primerIngreso: false) intenta acceder a /activar-cuenta', () => {
+    const decision = accessService.evaluateRequest({
+      pathname: '/activar-cuenta',
+      isAuthenticated: true,
+      role: 'EDUCADOR',
+      primerIngreso: false,
+    })
+
+    expect(decision).toEqual({
+      action: 'redirect',
+      destination: '/',
+    })
+  })
 })
 
 describe('accessService.verificarRol', () => {
