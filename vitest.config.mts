@@ -5,6 +5,8 @@ import path from 'path'
 export default defineConfig({
   test: {
     globals: true,
+    clearMocks: true,
+    unstubEnvs: true,
     projects: [
       {
         extends: true,
@@ -12,6 +14,7 @@ export default defineConfig({
         test: {
           name: 'frontend',
           environment: 'jsdom',
+          setupFiles: ['test/setup.frontend.ts'],
           include: ['**/*.test.tsx'],
         },
       },
