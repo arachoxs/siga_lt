@@ -56,4 +56,29 @@ export const authService = {
 
     return data.user
   },
+
+  async activarPassword(
+    supabase: SupabaseClient,
+    params: { password: string }
+  ) {
+    const { error: errorUpdate } = await supabase.auth.updateUser({
+      password: params.password,
+    })
+
+    if (errorUpdate) {
+      throw new DomainError(
+        'Error al establecer la contraseña. Por favor intente nuevamente.',
+        'PASSWORD_UPDATE_FAILED'
+      )
+    }
+
+    const { error: errorRpc } = await supabase.rpc('completar_activacion_cuenta')
+
+    if (errorRpc) {
+      throw new DomainError(
+        'Error al actualizar el estado de la cuenta. Por favor intente nuevamente.',
+        'METADATA_UPDATE_FAILED'
+      )
+    }
+  },
 }

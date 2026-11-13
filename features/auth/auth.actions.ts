@@ -2,13 +2,25 @@
 
 import { redirect } from 'next/navigation'
 import { createAction } from '@/lib/safe-action'
-import { loginSchema } from './auth.schemas'
+import { loginSchema, activarPasswordSchema } from './auth.schemas'
 import { authService } from './auth.service'
 
 export const loginAction = createAction({
   schema: loginSchema,
   handler: async ({ input, supabase }) => {
     await authService.signInWithPassword(supabase, input)
+    redirect('/')
+  },
+})
+
+export const activarPasswordAction = createAction({
+  schema: activarPasswordSchema,
+  roles: ['SUPERADMINISTRADOR', 'ADMINISTRATIVO', 'EDUCADOR'],
+  handler: async ({ input, supabase }) => {
+    await authService.activarPassword(supabase, {
+      password: input.password,
+    })
+
     redirect('/')
   },
 })
