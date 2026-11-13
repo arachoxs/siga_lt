@@ -106,4 +106,39 @@ describe('panel.routes', () => {
       destination: '/activar-cuenta',
     })
   })
+
+  it('reescribe correctamente a su panel tanto si primerIngreso es false como si es undefined', () => {
+    const activado = accessService.evaluateRequest({
+      pathname: '/panel',
+      isAuthenticated: true,
+      role: 'EDUCADOR',
+      primerIngreso: false,
+    })
+    expect(activado).toEqual({ action: 'rewrite', destination: '/panel-educador' })
+
+    const legacy = accessService.evaluateRequest({
+      pathname: '/panel',
+      isAuthenticated: true,
+      role: 'EDUCADOR',
+      primerIngreso: undefined,
+    })
+    expect(legacy).toEqual({ action: 'rewrite', destination: '/panel-educador' })
+  })
+
+  it('aplica Default Deny si un usuario intenta acceder a una subruta no declarada bajo /panel', () => {
+    const anon = accessService.evaluateRequest({
+      pathname: '/panel/ruta-inexistente',
+      isAuthenticated: false,
+      role: null,
+    })
+    expect(anon).toEqual({ action: 'redirect', destination: '/login' })
+
+    const auth = accessService.evaluateRequest({
+      pathname: '/panel/ruta-inexistente',
+      isAuthenticated: true,
+      role: 'EDUCADOR',
+    })
+    // Al no estar declarada, no reescribe a ningún panel administrativo ni pedagógico
+    expect(auth.action).not.toBe('rewrite')
+  })
 })
