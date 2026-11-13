@@ -6,6 +6,8 @@ import { updateSession } from "@/lib/supabase/middleware";
 import { accessService } from "@/features/access/access.service";
 import { AccessDecision } from "@/features/access/access.schemas";
 
+const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+
 vi.mock("@/lib/supabase/middleware", () => ({
   updateSession: vi.fn(),
 }));
@@ -84,13 +86,14 @@ describe("proxy (root orchestrator)", () => {
     });
     mockDecision({ action: "allow" });
 
-    const request = new NextRequest(new URL("http://localhost:3000/"));
+    const request = new NextRequest(new URL("/", baseUrl));
     const result = await proxy(request);
 
     expect(accessService.evaluateRequest).toHaveBeenCalledWith({
       pathname: "/",
       isAuthenticated: true,
       role: "SUPERADMINISTRADOR",
+      primerIngreso: false,
     });
     expect(result.status).toBe(200);
     expect(result.headers.get("x-middleware-rewrite")).toBeNull();
@@ -105,7 +108,7 @@ describe("proxy (root orchestrator)", () => {
     mockDecision({ action: "redirect", destination: "/login" });
 
     const request = new NextRequest(
-      new URL("http://localhost:3000/panel?filtro=activos"),
+      new URL("/panel?filtro=activos", baseUrl),
     );
     const result = await proxy(request);
 
@@ -113,9 +116,10 @@ describe("proxy (root orchestrator)", () => {
       pathname: "/panel",
       isAuthenticated: false,
       role: null,
+      primerIngreso: false,
     });
     expect(result.status).toBe(307);
-    expect(result.headers.get("location")).toBe("http://localhost:3000/login");
+    expect(result.headers.get("location")).toBe(`${baseUrl}/login`);
     expect(result.cookies.get("session-token")?.value).toBe("abc-123");
   });
 
@@ -127,11 +131,11 @@ describe("proxy (root orchestrator)", () => {
     });
     mockDecision({ action: "rewrite", destination: "/panel-admin" });
 
-    const request = new NextRequest(new URL("http://localhost:3000/panel"));
+    const request = new NextRequest(new URL("/panel", baseUrl));
     const result = await proxy(request);
 
     expect(result.headers.get("x-middleware-rewrite")).toBe(
-      "http://localhost:3000/panel-admin",
+      `${baseUrl}/panel-admin`,
     );
     expect(result.cookies.get("session-token")?.value).toBe("admin-token");
   });
@@ -148,7 +152,7 @@ describe("proxy (root orchestrator)", () => {
     });
     mockDecision({ action: "redirect", destination: "/login" });
 
-    const request = new NextRequest(new URL("http://localhost:3000/panel"));
+    const request = new NextRequest(new URL("/panel", baseUrl));
     const result = await proxy(request);
 
     expect(accessService.esUsuarioActivo).toHaveBeenCalledWith(
@@ -162,8 +166,32 @@ describe("proxy (root orchestrator)", () => {
       pathname: "/panel",
       isAuthenticated: false,
       role: null,
+      primerIngreso: false,
     });
     expect(result.status).toBe(307);
-    expect(result.headers.get("location")).toBe("http://localhost:3000/login");
+    expect(result.headers.get("location")).toBe(`${baseUrl}/login`);
+  });
+
+  it("propaga primerIngreso: true a evaluateRequest cuando app_metadata.primer_ingreso es true", async () => {
+    mockEntorno({
+      user: {
+        id: "usuario-invitado",
+        app_metadata: { rol: "EDUCADOR", activo: true, primer_ingreso: true },
+      },
+      role: "EDUCADOR",
+    });
+    mockDecision({ action: "redirect", destination: "/activar-cuenta" });
+
+    const request = new NextRequest(new URL("/panel", baseUrl));
+    const result = await proxy(request);
+
+    expect(accessService.evaluateRequest).toHaveBeenCalledWith({
+      pathname: "/panel",
+      isAuthenticated: true,
+      role: "EDUCADOR",
+      primerIngreso: true,
+    });
+    expect(result.status).toBe(307);
+    expect(result.headers.get("location")).toBe(`${baseUrl}/activar-cuenta`);
   });
 });
