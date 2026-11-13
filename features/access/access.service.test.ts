@@ -5,105 +5,78 @@ import { UsuarioConMetadata } from './access.schemas'
 
 describe('accessService.evaluateRequest - Onboarding transversal', () => {
   it('redirige a /activar-cuenta si un usuario autenticado con primerIngreso: true intenta acceder a una ruta privada o protegida', () => {
-    const intentoPanel = accessService.evaluateRequest({
-      pathname: '/panel',
-      isAuthenticated: true,
-      role: 'EDUCADOR',
-      primerIngreso: true,
-    })
-
-    expect(intentoPanel).toEqual({
-      action: 'redirect',
-      destination: '/activar-cuenta',
-    })
+    expect(
+      accessService.evaluateRequest({
+        pathname: '/panel',
+        isAuthenticated: true,
+        role: 'EDUCADOR',
+        primerIngreso: true,
+      })
+    ).toEqual({ action: 'redirect', destination: '/activar-cuenta' })
   })
 
-  it('no interfiere en rutas si primerIngreso es undefined o null (compatibilidad backward)', () => {
-    const decisionUndefined = accessService.evaluateRequest({
-      pathname: '/panel',
-      isAuthenticated: true,
-      role: 'SUPERADMINISTRADOR',
-      primerIngreso: undefined,
-    })
+  it.each([undefined, null as unknown as boolean])(
+    'no interfiere en rutas si primerIngreso es %s (compatibilidad backward)',
+    (primerIngreso) => {
+      const decision = accessService.evaluateRequest({
+        pathname: '/panel',
+        isAuthenticated: true,
+        role: 'SUPERADMINISTRADOR',
+        primerIngreso,
+      })
 
-    expect(decisionUndefined.action).not.toBe('redirect')
-
-    const decisionNull = accessService.evaluateRequest({
-      pathname: '/panel',
-      isAuthenticated: true,
-      role: 'SUPERADMINISTRADOR',
-      primerIngreso: null as unknown as boolean,
-    })
-
-    expect(decisionNull.action).not.toBe('redirect')
-  })
+      expect(decision.action).not.toBe('redirect')
+    }
+  )
 })
 
 describe('accessService.esUsuarioActivo', () => {
   it('retorna true exclusivamente si app_metadata.activo es true', () => {
-    const usuarioActivo: UsuarioConMetadata = { app_metadata: { activo: true } }
-    expect(accessService.esUsuarioActivo(usuarioActivo)).toBe(true)
+    expect(accessService.esUsuarioActivo({ app_metadata: { activo: true } })).toBe(true)
   })
 
-  it('retorna false si app_metadata.activo es false, no está definido, o el usuario es nulo/indefinido', () => {
-    const usuarioInactivo: UsuarioConMetadata = { app_metadata: { activo: false } }
-    expect(accessService.esUsuarioActivo(usuarioInactivo)).toBe(false)
-
-    const usuarioSinActivo: UsuarioConMetadata = { app_metadata: {} }
-    expect(accessService.esUsuarioActivo(usuarioSinActivo)).toBe(false)
-
-    const usuarioSinMetadata: UsuarioConMetadata = {}
-    expect(accessService.esUsuarioActivo(usuarioSinMetadata)).toBe(false)
-
-    expect(accessService.esUsuarioActivo(null)).toBe(false)
-    expect(accessService.esUsuarioActivo(undefined)).toBe(false)
+  it.each<UsuarioConMetadata | null | undefined>([
+    { app_metadata: { activo: false } },
+    { app_metadata: {} },
+    {},
+    null,
+    undefined,
+  ])('retorna false cuando el estado activo no es true (%o)', (usuario) => {
+    expect(accessService.esUsuarioActivo(usuario)).toBe(false)
   })
 })
 
 describe('accessService.verificarRol', () => {
-  it('permite el acceso cuando el rol del usuario está dentro de los roles permitidos', () => {
-    expect(() =>
-      accessService.verificarRol('SUPERADMINISTRADOR', ['SUPERADMINISTRADOR'])
-    ).not.toThrow()
+  it.each([
+    { rol: 'SUPERADMINISTRADOR', permitidos: ['SUPERADMINISTRADOR'] },
+    { rol: 'ADMINISTRATIVO', permitidos: ['SUPERADMINISTRADOR', 'ADMINISTRATIVO'] },
+    { rol: 'EDUCADOR', permitidos: ['EDUCADOR'] },
+    { rol: 'ESTUDIANTE', permitidos: ['ESTUDIANTE'] },
+  ] as const)(
+    'permite el acceso cuando el rol $rol está en los permitidos',
+    ({ rol, permitidos }) => {
+      expect(() => accessService.verificarRol(rol, [...permitidos])).not.toThrow()
+    }
+  )
 
-    expect(() =>
-      accessService.verificarRol('ADMINISTRATIVO', ['SUPERADMINISTRADOR', 'ADMINISTRATIVO'])
-    ).not.toThrow()
-
-    expect(() =>
-      accessService.verificarRol('EDUCADOR', ['EDUCADOR'])
-    ).not.toThrow()
-
-    expect(() =>
-      accessService.verificarRol('ESTUDIANTE', ['ESTUDIANTE'])
-    ).not.toThrow()
-  })
-
-  it('lanza DomainError cuando el rol del usuario no está dentro de los roles permitidos o es nulo', () => {
-    const rolesInvalidos = ['EDUCADOR', null, undefined]
-
-    for (const rol of rolesInvalidos) {
-      try {
+  it.each(['EDUCADOR', null, undefined])(
+    'lanza DomainError FORBIDDEN cuando el rol (%s) no está permitido',
+    (rol) => {
+      expect(() =>
         accessService.verificarRol(rol, ['SUPERADMINISTRADOR', 'ADMINISTRATIVO'])
-        expect.fail(`Debería haber lanzado DomainError para rol: ${rol}`)
-      } catch (error) {
-        expect(error).toBeInstanceOf(DomainError)
-        if (error instanceof DomainError) {
-          expect(error.code).toBe('FORBIDDEN')
-        }
-      }
+      ).toThrow(expect.objectContaining({ name: DomainError.name, code: 'FORBIDDEN' }))
     }
+  )
 
-    // Permite sobreescribir el mensaje si se provee uno personalizado
-    try {
+  it('permite sobreescribir el mensaje de error cuando se provee uno personalizado', () => {
+    expect(() =>
       accessService.verificarRol('ESTUDIANTE', ['EDUCADOR'], 'Mensaje personalizado')
-      expect.fail('Debería haber lanzado un DomainError')
-    } catch (error) {
-      expect(error).toBeInstanceOf(DomainError)
-      if (error instanceof DomainError) {
-        expect(error.code).toBe('FORBIDDEN')
-        expect(error.message).toBe('Mensaje personalizado')
-      }
-    }
+    ).toThrow(
+      expect.objectContaining({
+        name: DomainError.name,
+        code: 'FORBIDDEN',
+        message: 'Mensaje personalizado',
+      })
+    )
   })
 })

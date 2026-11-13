@@ -6,34 +6,30 @@ import {
 } from './geografia.schemas'
 
 describe('geografia.schemas (caja negra)', () => {
-  it('valida países reales y rechaza países inexistentes o vacíos', () => {
-    // Entradas válidas
-    expect(paisSchema.safeParse('Colombia').success).toBe(true)
-    expect(paisSchema.safeParse('España').success).toBe(true)
-    expect(paisSchema.safeParse('Venezuela').success).toBe(true)
-
-    // Entradas inválidas
-    expect(paisSchema.safeParse('PaisFalso123').success).toBe(false)
-    expect(paisSchema.safeParse('').success).toBe(false)
-    expect(paisSchema.safeParse('   ').success).toBe(false)
-    expect(paisSchema.safeParse(null).success).toBe(false)
-    expect(paisSchema.safeParse(undefined).success).toBe(false)
+  it.each(['Colombia', 'España', 'Venezuela'])('acepta país válido: %s', (pais) => {
+    expect(paisSchema.safeParse(pais).success).toBe(true)
   })
 
-  it('valida municipios reales de Colombia y rechaza municipios inexistentes o vacíos', () => {
-    // Entradas válidas
-    expect(municipioColombiaSchema.safeParse('Pereira').success).toBe(true)
-    expect(municipioColombiaSchema.safeParse('Dosquebradas').success).toBe(true)
-    expect(municipioColombiaSchema.safeParse('Santa Rosa de Cabal').success).toBe(true)
-    expect(municipioColombiaSchema.safeParse('Bogotá').success).toBe(true)
+  it.each(['PaisFalso123', '', '   ', null, undefined])(
+    'rechaza país inválido (%s)',
+    (pais) => {
+      expect(paisSchema.safeParse(pais).success).toBe(false)
+    }
+  )
 
-    // Entradas inválidas
-    expect(municipioColombiaSchema.safeParse('CiudadInventada123').success).toBe(false)
-    expect(municipioColombiaSchema.safeParse('').success).toBe(false)
-    expect(municipioColombiaSchema.safeParse('   ').success).toBe(false)
-    expect(municipioColombiaSchema.safeParse(null).success).toBe(false)
-    expect(municipioColombiaSchema.safeParse(undefined).success).toBe(false)
-  })
+  it.each(['Pereira', 'Dosquebradas', 'Santa Rosa de Cabal', 'Bogotá'])(
+    'acepta municipio real de Colombia: %s',
+    (municipio) => {
+      expect(municipioColombiaSchema.safeParse(municipio).success).toBe(true)
+    }
+  )
+
+  it.each(['CiudadInventada123', '', '   ', null, undefined])(
+    'rechaza municipio inválido (%s)',
+    (municipio) => {
+      expect(municipioColombiaSchema.safeParse(municipio).success).toBe(false)
+    }
+  )
 
   it('expone el catálogo de departamentos con sus municipios para la UI', () => {
     expect(DEPARTAMENTOS_COLOMBIA.length).toBe(32)
