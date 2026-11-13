@@ -30,3 +30,11 @@ export const activarPasswordSchema = z
   })
 
 export type ActivarPasswordInput = z.infer<typeof activarPasswordSchema>
+
+export const authCallbackSchema = z.object({
+  token_hash: z.string().trim().min(1, 'El token de verificación es requerido'),
+  type: z.enum(['signup', 'invite', 'magiclink', 'recovery', 'email_change', 'email']),
+})
+
+export type AuthCallbackInput = z.infer<typeof authCallbackSchema>
+
