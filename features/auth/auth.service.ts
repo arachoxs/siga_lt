@@ -35,13 +35,25 @@ export const authService = {
       )
     }
 
-    const { error } = await supabase.auth.exchangeCodeForSession(code)
+    const { data, error } = await supabase.auth.exchangeCodeForSession(code)
 
-    if (error) {
+    if (error || !data.session || !data.user) {
       throw new DomainError(
         'El enlace de invitación es inválido o ha expirado.',
         'INVALID_TOKEN'
       )
     }
+
+    const estaActivo = accessService.esUsuarioActivo(data.user)
+
+    if (!estaActivo) {
+      await supabase.auth.signOut()
+      throw new DomainError(
+        'Su cuenta se encuentra inactiva. Por favor comuníquese con la administración.',
+        'ACCOUNT_INACTIVE'
+      )
+    }
+
+    return data.user
   },
 }
