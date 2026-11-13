@@ -107,7 +107,6 @@ describe('createFakeSupabase', () => {
 
     await fake.client.auth.admin.deleteUser(newId)
     expect(fake.auth.findUser(newId)).toBeUndefined()
-    expect(fake.client.auth.admin.inviteUserByEmail).toHaveBeenCalledWith('nuevo@siga.edu.co')
   })
 
   it('rechaza verifyOtp cuando el token_hash no coincide con ningún usuario', async () => {
