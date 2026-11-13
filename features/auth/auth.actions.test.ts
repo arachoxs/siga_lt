@@ -1,16 +1,11 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { loginAction, activarPasswordAction } from './auth.actions'
 import * as serverClient from '@/lib/supabase/server'
-import * as adminClient from '@/lib/supabase/admin'
 import { redirect } from 'next/navigation'
 import { UsuarioConMetadata } from '@/features/access/access.schemas'
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(),
-}))
-
-vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: vi.fn(),
 }))
 
 vi.mock('next/navigation', () => ({
@@ -30,7 +25,7 @@ function mockSupabase(estadoInicial: {
   errorAuth?: { message: string } | null
   usuarioAuth?: MockUsuarioAuth | null
   errorUpdateUser?: { message: string } | null
-  errorAdminUpdate?: { message: string } | null
+  errorRpc?: { message: string } | null
 } = {}) {
   const errorAuth = estadoInicial.errorAuth ?? null
   const usuarioAuth =
@@ -61,6 +56,13 @@ function mockSupabase(estadoInicial: {
     return { data: { user: usuarioAuth }, error: null }
   })
 
+  const mockRpc = vi.fn().mockImplementation(async (fnName: string) => {
+    if (estadoInicial.errorRpc) {
+      return { data: null, error: estadoInicial.errorRpc }
+    }
+    return { data: null, error: null }
+  })
+
   const mockSignOut = vi.fn().mockResolvedValue({ error: null })
   const mockFrom = vi.fn()
 
@@ -71,6 +73,7 @@ function mockSupabase(estadoInicial: {
       updateUser: mockUpdateUser,
       signOut: mockSignOut,
     },
+    rpc: mockRpc,
     from: mockFrom,
   }
 
@@ -78,29 +81,7 @@ function mockSupabase(estadoInicial: {
     supabaseMock as unknown as Awaited<ReturnType<typeof serverClient.createClient>>
   )
 
-  const mockAdminUpdateUserById = vi.fn().mockImplementation(async () => {
-    if (estadoInicial.errorAdminUpdate) {
-      return { data: { user: null }, error: estadoInicial.errorAdminUpdate }
-    }
-    return { data: { user: usuarioAuth }, error: null }
-  })
-
-  const adminSupabaseMock = {
-    auth: {
-      admin: {
-        updateUserById: mockAdminUpdateUserById,
-      },
-    },
-  }
-
-  vi.mocked(adminClient.createAdminClient).mockReturnValue(
-    adminSupabaseMock as unknown as ReturnType<typeof adminClient.createAdminClient>
-  )
-
-  return {
-    ...supabaseMock,
-    adminAuth: adminSupabaseMock.auth,
-  }
+  return supabaseMock
 }
 
 describe('loginAction', () => {
@@ -213,17 +194,8 @@ describe('activarPasswordAction', () => {
       password: contrasenaValida.password,
     })
 
-    // 2. Debe actualizar los metadatos protegidos con adminClient para apagar primer_ingreso
-    expect(supabase.adminAuth.admin.updateUserById).toHaveBeenCalledWith(
-      'colaborador-1',
-      {
-        app_metadata: expect.objectContaining({
-          rol: 'EDUCADOR',
-          activo: true,
-          primer_ingreso: false,
-        }),
-      }
-    )
+    // 2. Debe invocar la RPC segura para apagar el onboarding sin service_role
+    expect(supabase.rpc).toHaveBeenCalledWith('completar_activacion_cuenta')
 
     // 3. Debe redirigir a / (o panel)
     expect(redirect).toHaveBeenCalledWith('/')
