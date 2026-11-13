@@ -34,6 +34,64 @@ export function ActivarPasswordForm() {
     { label: "Un carácter especial (!@#$%...)", cumplido: /[^A-Za-z0-9]/.test(password) },
   ];
 
+  // Validación en tiempo real basada en el esquema Zod
+  function validateRealTime(
+    newPass: string,
+    newConfirm: string,
+    fieldToValidate?: "password" | "confirmacionPassword",
+    trigger: "change" | "blur" = "change"
+  ) {
+    const result = activarPasswordSchema.safeParse({
+      password: newPass,
+      confirmacionPassword: newConfirm,
+    });
+
+    const issues = !result.success ? result.error.flatten().fieldErrors : {};
+
+    setFieldErrors((prev) => {
+      const updated = { ...prev };
+
+      // 1. Validar y limpiar error de contraseña
+      if (!issues.password) {
+        delete updated.password;
+      } else if (prev.password || (trigger === "blur" && fieldToValidate === "password" && newPass.length > 0)) {
+        updated.password = issues.password;
+      }
+
+      // 2. Validar y limpiar error de confirmación de contraseña
+      if (!issues.confirmacionPassword) {
+        delete updated.confirmacionPassword;
+      } else {
+        const shouldShowMismatch =
+          prev.confirmacionPassword ||
+          (trigger === "blur" && fieldToValidate === "confirmacionPassword") ||
+          (trigger === "change" && newConfirm.length > 0 && newPass.length > 0 && newConfirm.length >= newPass.length);
+
+        if (shouldShowMismatch) {
+          updated.confirmacionPassword = issues.confirmacionPassword;
+        }
+      }
+
+      return updated;
+    });
+  }
+
+  function handlePasswordChange(val: string) {
+    setPassword(val);
+    if (serverError) setServerError(null);
+    validateRealTime(val, confirmacionPassword, "password", "change");
+  }
+
+  function handleConfirmChange(val: string) {
+    setConfirmacionPassword(val);
+    if (serverError) setServerError(null);
+    validateRealTime(password, val, "confirmacionPassword", "change");
+  }
+
+  function handleBlur(field: "password" | "confirmacionPassword") {
+    validateRealTime(password, confirmacionPassword, field, "blur");
+  }
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setServerError(null);
@@ -97,10 +155,8 @@ export function ActivarPasswordForm() {
                   type={showPassword ? "text" : "password"}
                   autoComplete="new-password"
                   value={password}
-                  onChange={(e) => {
-                    setPassword(e.target.value);
-                    if (serverError) setServerError(null);
-                  }}
+                  onChange={(e) => handlePasswordChange(e.target.value)}
+                  onBlur={() => handleBlur("password")}
                   className="pr-10"
                   aria-invalid={!!fieldErrors.password}
                 />
@@ -126,10 +182,8 @@ export function ActivarPasswordForm() {
                   type={showConfirm ? "text" : "password"}
                   autoComplete="new-password"
                   value={confirmacionPassword}
-                  onChange={(e) => {
-                    setConfirmacionPassword(e.target.value);
-                    if (serverError) setServerError(null);
-                  }}
+                  onChange={(e) => handleConfirmChange(e.target.value)}
+                  onBlur={() => handleBlur("confirmacionPassword")}
                   className="pr-10"
                   aria-invalid={!!fieldErrors.confirmacionPassword}
                 />
