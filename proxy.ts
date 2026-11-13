@@ -21,11 +21,13 @@ export async function proxy(request: NextRequest) {
 
   const role = user?.app_metadata?.rol ?? null
   const isAuthenticated = !!user
+  const primerIngreso = user?.app_metadata?.primer_ingreso === true
 
   const decision = accessService.evaluateRequest({
     pathname: request.nextUrl.pathname,
     isAuthenticated,
     role,
+    primerIngreso,
   })
 
   if (decision.action === 'redirect') {
