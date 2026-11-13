@@ -1,4 +1,4 @@
-import { SupabaseClient } from '@supabase/supabase-js'
+import { type EmailOtpType, SupabaseClient } from '@supabase/supabase-js'
 import { DomainError } from '@/lib/errors'
 import { LoginInput } from './auth.schemas'
 import { accessService } from '@/features/access/access.service'
@@ -27,15 +27,28 @@ export const authService = {
     return data.user
   },
 
-  async exchangeCodeForSession(supabase: SupabaseClient, code: string) {
-    if (!code || typeof code !== 'string' || code.trim() === '') {
+  async verifyOtp(
+    supabase: SupabaseClient,
+    params: { token_hash: string; type: EmailOtpType }
+  ) {
+    if (!params.token_hash || typeof params.token_hash !== 'string' || params.token_hash.trim() === '') {
       throw new DomainError(
         'El enlace de invitación es inválido o ha expirado.',
         'INVALID_TOKEN'
       )
     }
 
-    const { data, error } = await supabase.auth.exchangeCodeForSession(code)
+    if (!params.type) {
+      throw new DomainError(
+        'El enlace de invitación es inválido o ha expirado.',
+        'INVALID_TOKEN'
+      )
+    }
+
+    const { data, error } = await supabase.auth.verifyOtp({
+      type: params.type,
+      token_hash: params.token_hash,
+    })
 
     if (error || !data.session || !data.user) {
       throw new DomainError(

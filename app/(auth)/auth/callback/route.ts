@@ -1,18 +1,19 @@
 import { NextResponse, type NextRequest } from 'next/server'
+import { type EmailOtpType } from '@supabase/supabase-js'
 import { createClient } from '@/lib/supabase/server'
 import { authService } from '@/features/auth/auth.service'
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = request.nextUrl
-  const code = searchParams.get('code')
-  const next = searchParams.get('next') ?? '/activar-cuenta'
+  const token_hash = searchParams.get('token_hash')
+  const type = searchParams.get('type') as EmailOtpType | null
 
-  if (code) {
+  if (token_hash && type) {
     const supabase = await createClient()
 
     try {
-      await authService.exchangeCodeForSession(supabase, code)
-      return NextResponse.redirect(new URL(next, origin))
+      await authService.verifyOtp(supabase, { token_hash, type })
+      return NextResponse.redirect(new URL('/activar-cuenta', origin))
     } catch {
       return NextResponse.redirect(
         new URL('/login?error=enlace_invalido_o_expirado', origin)
