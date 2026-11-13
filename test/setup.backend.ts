@@ -1,11 +1,18 @@
 import { vi } from 'vitest'
 
-vi.mock('@/lib/supabase/server', () => ({
+vi.mock('@supabase/ssr', () => ({
+  createServerClient: vi.fn(),
+}))
+
+vi.mock('@supabase/supabase-js', () => ({
   createClient: vi.fn(),
 }))
 
-vi.mock('@/lib/supabase/admin', () => ({
-  createAdminClient: vi.fn(),
+vi.mock('next/headers', () => ({
+  cookies: vi.fn(async () => ({
+    getAll: () => [],
+    set: vi.fn(),
+  })),
 }))
 
 vi.mock('next/navigation', async (importOriginal) => {

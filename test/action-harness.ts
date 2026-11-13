@@ -1,7 +1,7 @@
 import { vi, expect } from 'vitest'
 import { redirect } from 'next/navigation'
-import { createClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
+import { createServerClient } from '@supabase/ssr'
+import { createClient as createSupabaseAdminSdk } from '@supabase/supabase-js'
 import type { RolUsuario } from '@/features/access/access.schemas'
 import {
   createFakeSupabase,
@@ -44,11 +44,15 @@ export function setupActionTest(options: SetupActionTestOptions = {}) {
     rpcs: options.rpcs,
   })
 
-  vi.mocked(createClient).mockResolvedValue(
-    fake.client as unknown as Awaited<ReturnType<typeof createClient>>
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://test.supabase.co')
+  vi.stubEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'test-publishable-key')
+  vi.stubEnv('SUPABASE_SERVICE_ROLE_KEY', 'test-service-role-key')
+
+  vi.mocked(createServerClient).mockReturnValue(
+    fake.client as unknown as ReturnType<typeof createServerClient>
   )
-  vi.mocked(createAdminClient).mockReturnValue(
-    fake.client as unknown as ReturnType<typeof createAdminClient>
+  vi.mocked(createSupabaseAdminSdk).mockReturnValue(
+    fake.client as unknown as ReturnType<typeof createSupabaseAdminSdk>
   )
 
   return fake
