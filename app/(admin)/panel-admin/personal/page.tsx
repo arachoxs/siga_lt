@@ -1,5 +1,6 @@
 import { PersonalForm } from "@/components/personal/personal-form";
 import { PersonalTable } from "@/components/personal/personal-table";
+import { listPersonalAction } from "@/features/personal/personal.actions";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,7 +10,10 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 
-export default function PersonalAdminPage() {
+export default async function PersonalAdminPage() {
+  const res = await listPersonalAction({ pagina: 1, limite: 10 });
+  const initialData = res.success ? res.data : undefined;
+
   return (
     <div className="container mx-auto max-w-5xl py-10 px-4">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
@@ -38,7 +42,7 @@ export default function PersonalAdminPage() {
         </DialogTrigger>
       </div>
 
-      <PersonalTable />
+      <PersonalTable initialData={initialData} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useEffect, useCallback } from "react";
+import { useState, useTransition, useEffect, useCallback, useRef } from "react";
 import {
   Table,
   TableHeader,
@@ -71,8 +71,14 @@ export function PersonalTable({ initialData }: PersonalTableProps) {
     });
   }, []);
 
+  const hasLoadedRef = useRef(false);
+
   useEffect(() => {
-    if (!initialData) {
+    if (initialData) {
+      setData(initialData);
+      setPagina(initialData.pagina);
+    } else if (!hasLoadedRef.current) {
+      hasLoadedRef.current = true;
       cargarPagina(1);
     }
   }, [initialData, cargarPagina]);
