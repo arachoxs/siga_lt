@@ -82,7 +82,7 @@ export function AuditoriaDetalleDialog({
         )}>
         {hayDatosPrevios && (
           <div className="flex flex-col rounded-2xl border border-border bg-card p-3 sm:p-4 min-w-0 overflow-hidden h-full">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1.5 sm:gap-2 pb-2.5 border-b border-border">
+            <div className="flex flex-col min-[350px]:flex-row min-[350px]:items-center min-[350px]:justify-between gap-1.5 pb-2.5 border-b border-border">
               <div className="flex items-center gap-1.5 font-medium text-xs sm:text-sm text-muted-foreground shrink-0">
                 <MinusCircle className="size-4 shrink-0" />
                 <span>Estado previo</span>

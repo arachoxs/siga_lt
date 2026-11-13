@@ -74,10 +74,7 @@ export function PersonalTable({ initialData }: PersonalTableProps) {
   const hasLoadedRef = useRef(false);
 
   useEffect(() => {
-    if (initialData) {
-      setData(initialData);
-      setPagina(initialData.pagina);
-    } else if (!hasLoadedRef.current) {
+    if (!initialData && !hasLoadedRef.current) {
       hasLoadedRef.current = true;
       cargarPagina(1);
     }

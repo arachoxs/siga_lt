@@ -4,7 +4,6 @@ import { listPersonalAction } from "@/features/personal/personal.actions";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
-  DialogDescription,
   DialogHeader,
   DialogTitle,
   DialogTrigger,

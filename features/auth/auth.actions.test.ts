@@ -56,7 +56,7 @@ function mockSupabase(estadoInicial: {
     return { data: { user: usuarioAuth }, error: null }
   })
 
-  const mockRpc = vi.fn().mockImplementation(async (fnName: string) => {
+  const mockRpc = vi.fn().mockImplementation(async () => {
     if (estadoInicial.errorRpc) {
       return { data: null, error: estadoInicial.errorRpc }
     }
