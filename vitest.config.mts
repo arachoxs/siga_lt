@@ -23,6 +23,7 @@ export default defineConfig({
         test: {
           name: 'backend',
           environment: 'node',
+          setupFiles: ['test/setup.backend.ts'],
           include: ['**/*.test.ts'],
         },
       },
