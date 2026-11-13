@@ -1,49 +1,39 @@
 import { describe, it, expect } from 'vitest'
-import { routes } from './auditoria.routes'
+import type { AccessRequest } from '@/features/access/access.schemas'
 import { accessService } from '@/features/access/access.service'
+import { routes } from './auditoria.routes'
+
+const evaluarAuditoria = (req: Omit<AccessRequest, 'pathname'>) =>
+  accessService.evaluateRequest({ pathname: '/panel/auditoria', ...req })
 
 describe('auditoria.routes', () => {
   it('define /panel/auditoria como ruta privada con rewrite exclusivo a /panel-admin/auditoria para SUPERADMINISTRADOR', () => {
-    const policy = routes['/panel/auditoria']
-
-    expect(policy).toBeDefined()
-    expect(policy.type).toBe('private')
-    expect(policy.roles).toEqual(['SUPERADMINISTRADOR'])
-    expect(policy.rewrites).toEqual({
-      SUPERADMINISTRADOR: '/panel-admin/auditoria',
+    expect(routes['/panel/auditoria']).toEqual({
+      type: 'private',
+      roles: ['SUPERADMINISTRADOR'],
+      rewrites: { SUPERADMINISTRADOR: '/panel-admin/auditoria' },
     })
   })
 
-  it('permite acceso y reescritura al SUPERADMINISTRADOR pero deniega a otros roles o anónimos', () => {
-    // 1. Superadministrador -> Reescribe a /panel-admin/auditoria
-    const accesoSuperadmin = accessService.evaluateRequest({
-      pathname: '/panel/auditoria',
-      isAuthenticated: true,
-      role: 'SUPERADMINISTRADOR',
-    })
-    expect(accesoSuperadmin).toEqual({
+  it('permite acceso y reescritura al SUPERADMINISTRADOR', () => {
+    expect(evaluarAuditoria({ isAuthenticated: true, role: 'SUPERADMINISTRADOR' })).toEqual({
       action: 'rewrite',
       destination: '/panel-admin/auditoria',
     })
+  })
 
-    // 2. Administrativo -> Redirige a /panel (no tiene acceso a auditoría)
-    const accesoAdmin = accessService.evaluateRequest({
-      pathname: '/panel/auditoria',
-      isAuthenticated: true,
-      role: 'ADMINISTRATIVO',
-    })
-    expect(accesoAdmin).toEqual({
-      action: 'redirect',
-      destination: '/panel',
-    })
+  it.each(['ADMINISTRATIVO', 'EDUCADOR', 'ESTUDIANTE'] as const)(
+    'deniega y redirige a /panel para el rol %s',
+    (role) => {
+      expect(evaluarAuditoria({ isAuthenticated: true, role })).toEqual({
+        action: 'redirect',
+        destination: '/panel',
+      })
+    }
+  )
 
-    // 3. Usuario no autenticado -> Redirige a /login
-    const accesoAnonimo = accessService.evaluateRequest({
-      pathname: '/panel/auditoria',
-      isAuthenticated: false,
-      role: null,
-    })
-    expect(accesoAnonimo).toEqual({
+  it('redirige a /login para usuario no autenticado', () => {
+    expect(evaluarAuditoria({ isAuthenticated: false, role: null })).toEqual({
       action: 'redirect',
       destination: '/login',
     })
