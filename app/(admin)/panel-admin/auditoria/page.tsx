@@ -1,20 +1,21 @@
 import { AuditoriaTable } from "@/components/auditoria/auditoria-table";
+import { listAuditoriaAction } from "@/features/auditoria/auditoria.actions";
 
-export default function AuditoriaAdminPage() {
+export default async function AuditoriaAdminPage() {
+  const res = await listAuditoriaAction({ pagina: 1, limite: 10 });
+  const initialData = res.success ? res.data : undefined;
+
   return (
-    <div className="container mx-auto max-w-6xl py-10 px-4">
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-8">
+    <div className="container mx-auto max-w-6xl py-8 px-4 sm:px-6">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">
             Trazabilidad y Auditoría
           </h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            Historial inmutable de eventos de creación y modificación de datos en la plataforma.
-          </p>
         </div>
       </div>
 
-      <AuditoriaTable />
+      <AuditoriaTable initialData={initialData} />
     </div>
   );
 }
