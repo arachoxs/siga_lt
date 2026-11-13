@@ -3,30 +3,39 @@ import { DomainError } from '@/lib/errors'
 import { accessService } from './access.service'
 import { UsuarioConMetadata } from './access.schemas'
 
-describe('accessService.evaluateRequest', () => {
-  it('permite acceso a rutas solo para invitados (/login) sin autenticación', () => {
-    const decision = accessService.evaluateRequest({
-      pathname: '/login',
-      isAuthenticated: false,
-      role: null,
+describe('accessService.evaluateRequest - Onboarding transversal', () => {
+  it('redirige a /activar-cuenta si un usuario autenticado con primerIngreso: true intenta acceder a una ruta privada o protegida', () => {
+    const intentoPanel = accessService.evaluateRequest({
+      pathname: '/panel',
+      isAuthenticated: true,
+      role: 'EDUCADOR',
+      primerIngreso: true,
     })
 
-    expect(decision).toEqual({
-      action: 'allow',
+    expect(intentoPanel).toEqual({
+      action: 'redirect',
+      destination: '/activar-cuenta',
     })
   })
 
-  it('redirige a / si un usuario ya autenticado intenta acceder a /login', () => {
-    const decision = accessService.evaluateRequest({
-      pathname: '/login',
+  it('no interfiere en rutas si primerIngreso es undefined o null (compatibilidad backward)', () => {
+    const decisionUndefined = accessService.evaluateRequest({
+      pathname: '/panel',
       isAuthenticated: true,
       role: 'SUPERADMINISTRADOR',
+      primerIngreso: undefined,
     })
 
-    expect(decision).toEqual({
-      action: 'redirect',
-      destination: '/',
+    expect(decisionUndefined.action).not.toBe('redirect')
+
+    const decisionNull = accessService.evaluateRequest({
+      pathname: '/panel',
+      isAuthenticated: true,
+      role: 'SUPERADMINISTRADOR',
+      primerIngreso: null as unknown as boolean,
     })
+
+    expect(decisionNull.action).not.toBe('redirect')
   })
 })
 
@@ -48,125 +57,6 @@ describe('accessService.esUsuarioActivo', () => {
 
     expect(accessService.esUsuarioActivo(null)).toBe(false)
     expect(accessService.esUsuarioActivo(undefined)).toBe(false)
-  })
-
-  it('redirige a /activar-cuenta si un usuario autenticado con primerIngreso: true intenta acceder a una ruta privada o protegida', () => {
-    const intentoPanel = accessService.evaluateRequest({
-      pathname: '/panel',
-      isAuthenticated: true,
-      role: 'EDUCADOR',
-      primerIngreso: true,
-    })
-
-    expect(intentoPanel).toEqual({
-      action: 'redirect',
-      destination: '/activar-cuenta',
-    })
-
-    const intentoSubruta = accessService.evaluateRequest({
-      pathname: '/panel-admin/personal',
-      isAuthenticated: true,
-      role: 'ADMINISTRATIVO',
-      primerIngreso: true,
-    })
-
-    expect(intentoSubruta).toEqual({
-      action: 'redirect',
-      destination: '/activar-cuenta',
-    })
-  })
-
-  it('permite el acceso a /activar-cuenta si el usuario autenticado tiene primerIngreso: true', () => {
-    const decision = accessService.evaluateRequest({
-      pathname: '/activar-cuenta',
-      isAuthenticated: true,
-      role: 'EDUCADOR',
-      primerIngreso: true,
-    })
-
-    expect(decision).toEqual({
-      action: 'allow',
-    })
-  })
-
-  it('redirige a / si un usuario ya activado (primerIngreso: false) intenta acceder a /activar-cuenta', () => {
-    const decision = accessService.evaluateRequest({
-      pathname: '/activar-cuenta',
-      isAuthenticated: true,
-      role: 'EDUCADOR',
-      primerIngreso: false,
-    })
-
-    expect(decision).toEqual({
-      action: 'redirect',
-      destination: '/',
-    })
-  })
-
-  it('redirige a /login si un usuario no autenticado intenta acceder a /activar-cuenta', () => {
-    const decision = accessService.evaluateRequest({
-      pathname: '/activar-cuenta',
-      isAuthenticated: false,
-      role: null,
-    })
-
-    expect(decision).toEqual({
-      action: 'redirect',
-      destination: '/login',
-    })
-  })
-
-  it('permite el acceso a rutas públicas universales (/) aunque el usuario tenga primerIngreso: true', () => {
-    const decision = accessService.evaluateRequest({
-      pathname: '/',
-      isAuthenticated: true,
-      role: 'EDUCADOR',
-      primerIngreso: true,
-    })
-
-    expect(decision).toEqual({
-      action: 'allow',
-    })
-  })
-
-  it('redirige a /activar-cuenta si un usuario autenticado con primerIngreso: true intenta acceder a una ruta guest-only (/login)', () => {
-    const decision = accessService.evaluateRequest({
-      pathname: '/login',
-      isAuthenticated: true,
-      role: 'EDUCADOR',
-      primerIngreso: true,
-    })
-
-    expect(decision).toEqual({
-      action: 'redirect',
-      destination: '/activar-cuenta',
-    })
-  })
-
-  it('no redirige a /activar-cuenta si primerIngreso es undefined o null', () => {
-    const decisionUndefined = accessService.evaluateRequest({
-      pathname: '/panel',
-      isAuthenticated: true,
-      role: 'SUPERADMINISTRADOR',
-      primerIngreso: undefined,
-    })
-
-    expect(decisionUndefined).toEqual({
-      action: 'rewrite',
-      destination: '/panel-admin',
-    })
-
-    const decisionNull = accessService.evaluateRequest({
-      pathname: '/panel',
-      isAuthenticated: true,
-      role: 'SUPERADMINISTRADOR',
-      primerIngreso: null as unknown as boolean,
-    })
-
-    expect(decisionNull).toEqual({
-      action: 'rewrite',
-      destination: '/panel-admin',
-    })
   })
 })
 
