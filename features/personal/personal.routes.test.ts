@@ -56,4 +56,35 @@ describe('personal.routes', () => {
       destination: '/login',
     })
   })
+
+  it('bloquea y redirige a /panel si el usuario está autenticado pero tiene un rol inválido o nulo', () => {
+    const rolesInvalidos = ['ROL_INVENTADO', '', null, undefined]
+
+    for (const role of rolesInvalidos) {
+      const decision = accessService.evaluateRequest({
+        pathname: '/panel/personal',
+        isAuthenticated: true,
+        role,
+      })
+
+      expect(decision).toEqual({
+        action: 'redirect',
+        destination: '/panel',
+      })
+    }
+  })
+
+  it('prioriza la activación y redirige a /activar-cuenta si un SUPERADMINISTRADOR tiene primerIngreso: true', () => {
+    const decision = accessService.evaluateRequest({
+      pathname: '/panel/personal',
+      isAuthenticated: true,
+      role: 'SUPERADMINISTRADOR',
+      primerIngreso: true,
+    })
+
+    expect(decision).toEqual({
+      action: 'redirect',
+      destination: '/activar-cuenta',
+    })
+  })
 })
