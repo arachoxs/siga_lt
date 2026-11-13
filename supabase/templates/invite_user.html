@@ -101,7 +101,7 @@
                         </td>
                       </tr>
                       <tr>
-                        <td style="padding-bottom: 6px; font-size: 13px; color: #7c7c67;">Correo institucional</td>
+                        <td style="padding-bottom: 6px; font-size: 13px; color: #7c7c67;">Correo</td>
                         <td style="padding-bottom: 6px; font-size: 13px; font-weight: 600; color: #0c0c09;">{{ .Email }}
                         </td>
                       </tr>
@@ -122,7 +122,7 @@
               <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin: 0 0 32px 0;">
                 <tr>
                   <td align="left" bgcolor="#c70036" style="border-radius: 9999px;">
-                    <a href="{{ .ConfirmationURL }}" target="_blank"
+                    <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=invite&next=/activar-cuenta" target="_blank"
                       style="display: inline-block; padding: 13px 28px; font-size: 14px; font-weight: 600; color: #fff1f2; text-decoration: none; border-radius: 9999px; background-color: #c70036; border: 1px solid #c70036;">
                       Crear contraseña y acceder
                     </a>
@@ -136,9 +136,8 @@
                   <td style="padding-top: 20px;">
                     <p style="margin: 0 0 12px 0; font-size: 12px; line-height: 1.5; color: #7c7c67;">
                       Si el botón no abre directamente, copia y pega esta dirección en tu navegador:<br>
-                      <a href="{{ .ConfirmationURL }}"
-                        style="color: #c70036; text-decoration: underline; word-break: break-all;">{{ .ConfirmationURL
-                        }}</a>
+                      <a href="{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=invite&next=/activar-cuenta"
+                        style="color: #c70036; text-decoration: underline; word-break: break-all;">{{ .SiteURL }}/auth/callback?token_hash={{ .TokenHash }}&type=invite&next=/activar-cuenta</a>
                     </p>
                     <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #7c7c67;">
                       Si no reconoces esta solicitud, puedes descartar este mensaje. La cuenta no se activará mientras
@@ -155,7 +154,7 @@
             <td class="footer-cell"
               style="padding: 20px 40px; background-color: #f4f4f0; border-top: 1px solid #e8e8e3; border-bottom-left-radius: 8px; border-bottom-right-radius: 8px;">
               <p style="margin: 0; font-size: 12px; line-height: 1.5; color: #7c7c67;">
-                Sistema Integral de Gestión Académica · lucytejada.app<br>
+                Sistema Integral de Gestión Académica · <a href="https://lucytejada.app" style="color: #7c7c67; text-decoration: underline;">lucytejada.app</a><br>
                 Pereira, Risaralda
               </p>
             </td>

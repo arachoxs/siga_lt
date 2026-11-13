@@ -45,6 +45,7 @@ CREATE TABLE IF NOT EXISTS public.usuario (
     activo BOOLEAN NOT NULL DEFAULT true,
     fecha_aceptacion_datos TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now())
 );
+ALTER TABLE public.usuario ENABLE ROW LEVEL SECURITY;
 
 -- 2. DIRECCION (Extension 1:0..1 del usuario)
 CREATE TABLE IF NOT EXISTS public.direccion (
@@ -56,6 +57,7 @@ CREATE TABLE IF NOT EXISTS public.direccion (
     direccion VARCHAR(255) NOT NULL,
     detalle VARCHAR(255)
 );
+ALTER TABLE public.direccion ENABLE ROW LEVEL SECURITY;
 
 -- 3. PROGRAMA_ACADEMICO
 CREATE TABLE IF NOT EXISTS public.programa_academico (
@@ -63,6 +65,7 @@ CREATE TABLE IF NOT EXISTS public.programa_academico (
     nombre VARCHAR(150) NOT NULL,
     descripcion TEXT NOT NULL
 );
+ALTER TABLE public.programa_academico ENABLE ROW LEVEL SECURITY;
 
 -- 4. INDICADOR
 CREATE TABLE IF NOT EXISTS public.indicador (
@@ -74,6 +77,7 @@ CREATE TABLE IF NOT EXISTS public.indicador (
     activo BOOLEAN NOT NULL DEFAULT true,
     CONSTRAINT uq_indicador_programa_codigo UNIQUE (id_programa, codigo)
 );
+ALTER TABLE public.indicador ENABLE ROW LEVEL SECURITY;
 
 -- 5. GRUPO
 CREATE TABLE IF NOT EXISTS public.grupo (
@@ -90,6 +94,7 @@ CREATE TABLE IF NOT EXISTS public.grupo (
         fecha_inicio <= fecha_finalizacion
     )
 );
+ALTER TABLE public.grupo ENABLE ROW LEVEL SECURITY;
 
 -- 6. EDUCADOR_GRUPO
 CREATE TABLE IF NOT EXISTS public.educador_grupo (
@@ -97,6 +102,7 @@ CREATE TABLE IF NOT EXISTS public.educador_grupo (
     id_grupo BIGINT NOT NULL REFERENCES public.grupo(id_grupo) ON DELETE CASCADE,
     PRIMARY KEY (id_educador, id_grupo)
 );
+ALTER TABLE public.educador_grupo ENABLE ROW LEVEL SECURITY;
 
 -- 7. MATRICULA
 CREATE TABLE IF NOT EXISTS public.matricula (
@@ -110,6 +116,7 @@ CREATE TABLE IF NOT EXISTS public.matricula (
         fecha_desercion IS NULL OR fecha_desercion >= fecha_inscripcion
     )
 );
+ALTER TABLE public.matricula ENABLE ROW LEVEL SECURITY;
 
 -- 8. CLASE
 CREATE TABLE IF NOT EXISTS public.clase (
@@ -121,6 +128,7 @@ CREATE TABLE IF NOT EXISTS public.clase (
     hora_finalizacion TIME NOT NULL,
     CONSTRAINT chk_horas_clase CHECK (hora_finalizacion > hora_inicio)
 );
+ALTER TABLE public.clase ENABLE ROW LEVEL SECURITY;
 
 -- 9. ASISTENCIA
 CREATE TABLE IF NOT EXISTS public.asistencia (
@@ -130,6 +138,7 @@ CREATE TABLE IF NOT EXISTS public.asistencia (
     motivo_inasistencia VARCHAR(255),
     PRIMARY KEY (id_matricula, id_clase)
 );
+ALTER TABLE public.asistencia ENABLE ROW LEVEL SECURITY;
 
 -- 10. NOTA
 CREATE TABLE IF NOT EXISTS public.nota (
@@ -142,3 +151,4 @@ CREATE TABLE IF NOT EXISTS public.nota (
     fecha DATE NOT NULL DEFAULT CURRENT_DATE,
     CONSTRAINT uq_nota_matricula_indicador UNIQUE (id_matricula, id_indicador)
 );
+ALTER TABLE public.nota ENABLE ROW LEVEL SECURITY;

@@ -1,15 +1,12 @@
-// Tipos y contratos del subsistema de control de acceso y despacho de rutas
-export type RolUsuario = 'SUPERADMINISTRADOR' | 'ADMINISTRATIVO' | 'EDUCADOR' | 'ESTUDIANTE'
+import { Constants, type Database } from '@/lib/supabase/database.types'
 
-export const ROLES_VALIDOS: readonly RolUsuario[] = [
-  'SUPERADMINISTRADOR',
-  'ADMINISTRATIVO',
-  'EDUCADOR',
-  'ESTUDIANTE',
-]
+// Tipos y contratos del subsistema de control de acceso y despacho de rutas
+export type RolUsuario = Database['public']['Enums']['rol_usuario']
+
+export const ROLES_VALIDOS = Constants.public.Enums.rol_usuario
 
 export function esRolUsuario(rol: unknown): rol is RolUsuario {
-  return typeof rol === 'string' && ROLES_VALIDOS.includes(rol as RolUsuario)
+  return typeof rol === 'string' && (ROLES_VALIDOS as readonly string[]).includes(rol)
 }
 
 // Representa la intención de acceso extraída de la petición web en el middleware
@@ -17,6 +14,7 @@ export interface AccessRequest {
   pathname: string
   isAuthenticated: boolean
   role?: string | null
+  primerIngreso?: boolean
 }
 
 // Representa el contrato mínimo de usuario con app_metadata de sesión

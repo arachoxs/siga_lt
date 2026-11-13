@@ -1,24 +1,17 @@
 import { z } from 'zod'
+import { Constants, type Database } from '@/lib/supabase/database.types'
 import { paisSchema, municipioColombiaSchema } from './geografia.schemas'
 
-export const tipoDocumentoEnum = z
-  .string()
-  .trim()
-  .min(1, 'El tipo de documento es requerido')
-  .refine((val) => ['CC', 'TI', 'CE', 'PASAPORTE', 'PEP', 'PPT', 'RC', 'OTRO'].includes(val), {
-    message: 'Tipo de documento no válido',
-  })
+export type TipoDocumento = Database['public']['Enums']['tipo_documento_identidad']
+export type Genero = Database['public']['Enums']['tipo_genero']
 
-export const generoEnum = z
-  .string()
-  .trim()
-  .min(1, 'El género es requerido')
-  .refine((val) => ['MASCULINO', 'FEMENINO', 'OTRO'].includes(val), {
-    message: 'Género no válido',
-  })
+export const tipoDocumentoEnum = z.enum(Constants.public.Enums.tipo_documento_identidad, {
+  error: 'Tipo de documento no válido',
+})
 
-export type TipoDocumento = z.infer<typeof tipoDocumentoEnum>
-export type Genero = z.infer<typeof generoEnum>
+export const generoEnum = z.enum(Constants.public.Enums.tipo_genero, {
+  error: 'Género no válido',
+})
 
 export const emailSchema = z
   .string()

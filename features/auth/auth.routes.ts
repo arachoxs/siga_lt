@@ -4,4 +4,10 @@ export const routes: Record<string, RoutePolicy> = {
   '/login': {
     type: 'guest-only',
   },
+  '/auth/callback': {
+    type: 'public',
+  },
+  '/activar-cuenta': {
+    type: 'private',
+  },
 }

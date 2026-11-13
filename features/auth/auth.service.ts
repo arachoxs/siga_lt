@@ -1,6 +1,6 @@
 import { SupabaseClient } from '@supabase/supabase-js'
 import { DomainError } from '@/lib/errors'
-import { LoginInput } from './auth.schemas'
+import { LoginInput, type AuthCallbackInput } from './auth.schemas'
 import { accessService } from '@/features/access/access.service'
 
 export const authService = {
@@ -25,5 +25,73 @@ export const authService = {
     }
 
     return data.user
+  },
+
+  async verifyOtp(
+    supabase: SupabaseClient,
+    params: AuthCallbackInput
+  ) {
+    if (!params.token_hash || typeof params.token_hash !== 'string' || params.token_hash.trim() === '') {
+      throw new DomainError(
+        'El enlace de invitación es inválido o ha expirado.',
+        'INVALID_TOKEN'
+      )
+    }
+
+    if (!params.type) {
+      throw new DomainError(
+        'El enlace de invitación es inválido o ha expirado.',
+        'INVALID_TOKEN'
+      )
+    }
+
+    const { data, error } = await supabase.auth.verifyOtp({
+      type: params.type,
+      token_hash: params.token_hash,
+    })
+
+    if (error || !data.session || !data.user) {
+      throw new DomainError(
+        'El enlace de invitación es inválido o ha expirado.',
+        'INVALID_TOKEN'
+      )
+    }
+
+    const estaActivo = accessService.esUsuarioActivo(data.user)
+
+    if (!estaActivo) {
+      await supabase.auth.signOut()
+      throw new DomainError(
+        'Su cuenta se encuentra inactiva. Por favor comuníquese con la administración.',
+        'ACCOUNT_INACTIVE'
+      )
+    }
+
+    return data.user
+  },
+
+  async activarPassword(
+    supabase: SupabaseClient,
+    params: { password: string }
+  ) {
+    const { error: errorUpdate } = await supabase.auth.updateUser({
+      password: params.password,
+    })
+
+    if (errorUpdate) {
+      throw new DomainError(
+        'Error al establecer la contraseña. Por favor intente nuevamente.',
+        'PASSWORD_UPDATE_FAILED'
+      )
+    }
+
+    const { error: errorRpc } = await supabase.rpc('completar_activacion_cuenta')
+
+    if (errorRpc) {
+      throw new DomainError(
+        'Error al actualizar el estado de la cuenta. Por favor intente nuevamente.',
+        'METADATA_UPDATE_FAILED'
+      )
+    }
   },
 }

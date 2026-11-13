@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useEffect, useCallback } from "react";
+import { useState, useTransition, useEffect, useCallback, useRef } from "react";
 import {
   Table,
   TableHeader,
@@ -90,8 +90,11 @@ export function AuditoriaTable({ initialData }: AuditoriaTableProps) {
     });
   }, []);
 
+  const hasLoadedRef = useRef(false);
+
   useEffect(() => {
-    if (!initialData) {
+    if (!initialData && !hasLoadedRef.current) {
+      hasLoadedRef.current = true;
       cargarPagina(1);
     }
   }, [initialData, cargarPagina]);
@@ -102,8 +105,8 @@ export function AuditoriaTable({ initialData }: AuditoriaTableProps) {
 
   return (
     <>
-      <Card className="w-full">
-        <CardHeader>
+      <Card className="w-full overflow-hidden gap-0 py-0 shadow-sm border border-border">
+        <CardHeader className="py-4 px-6 border-b">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
               <CardTitle>Historial de Trazabilidad y Cambios</CardTitle>
@@ -116,7 +119,7 @@ export function AuditoriaTable({ initialData }: AuditoriaTableProps) {
           </div>
         </CardHeader>
 
-        <CardContent className="p-0 px-3!">
+        <CardContent className="p-0">
           {errorMessage && (
             <div className="p-6 text-center text-sm text-destructive">
               {errorMessage}
@@ -138,82 +141,86 @@ export function AuditoriaTable({ initialData }: AuditoriaTableProps) {
           )}
 
           {!errorMessage && items.length > 0 && (
-            <div className="overflow-x-auto">
-              <Table aria-label="Tabla de bitácora de auditoría">
-                <TableHeader>
-                  <TableHead isRowHeader className="min-w-[180px]">
-                    Fecha y Hora (Colombia)
-                  </TableHead>
-                  <TableHead className="min-w-[120px]">Operación</TableHead>
-                  <TableHead className="min-w-[150px]">Tabla / Entidad</TableHead>
-                  <TableHead className="min-w-[140px]">ID Registro</TableHead>
-                  <TableHead className="min-w-[200px]">Autor</TableHead>
-                  <TableHead className="min-w-[120px] text-right">Acciones</TableHead>
-                </TableHeader>
-                <TableBody>
-                  {items.map((registro) => (
-                    <TableRow key={registro.id_auditoria}>
-                      <TableCell className="font-mono text-xs text-foreground">
-                        {formatearFechaColombia(registro.fecha_creacion)}
-                      </TableCell>
-                      <TableCell>
-                        <Badge
-                          variant={
-                            registro.operacion === "INSERT"
-                              ? "default"
-                              : registro.operacion === "UPDATE"
-                              ? "secondary"
-                              : "destructive"
-                          }>
-                          {registro.operacion === "INSERT"
-                            ? "Creación"
+            <Table
+              aria-label="Tabla de bitácora de auditoría"
+              className="min-w-[700px]">
+              <TableHeader>
+                <TableHead isRowHeader className="w-[22%] pl-6">
+                  Fecha y Hora (Colombia)
+                </TableHead>
+                <TableHead className="w-[14%]">Operación</TableHead>
+                <TableHead className="w-[16%]">Tabla / Entidad</TableHead>
+                <TableHead className="w-[18%]">ID Registro</TableHead>
+                <TableHead className="w-[18%]">Autor</TableHead>
+                <TableHead className="w-[12%] pr-6 text-right">
+                  Acciones
+                </TableHead>
+              </TableHeader>
+              <TableBody>
+                {items.map((registro) => (
+                  <TableRow key={registro.id_auditoria}>
+                    <TableCell className="pl-6 font-mono text-xs text-foreground">
+                      {formatearFechaColombia(registro.fecha_creacion)}
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant={
+                          registro.operacion === "INSERT"
+                            ? "default"
                             : registro.operacion === "UPDATE"
-                            ? "Modificación"
-                            : "Eliminación"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="font-medium text-foreground">
-                        <span className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-xs">
-                          {registro.tabla_afectada}
+                            ? "secondary"
+                            : "destructive"
+                        }>
+                        {registro.operacion === "INSERT"
+                          ? "Creación"
+                          : registro.operacion === "UPDATE"
+                          ? "Modificación"
+                          : "Eliminación"}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="font-medium text-foreground">
+                      <span className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-xs">
+                        {registro.tabla_afectada}
+                      </span>
+                    </TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">
+                      {registro.id_registro}
+                    </TableCell>
+                    <TableCell className="font-mono text-xs text-muted-foreground">
+                      {registro.id_autor ? (
+                        <span title={registro.id_autor}>
+                          {registro.id_autor.slice(0, 8)}...{registro.id_autor.slice(-4)}
                         </span>
-                      </TableCell>
-                      <TableCell className="font-mono text-xs text-muted-foreground">
-                        {registro.id_registro}
-                      </TableCell>
-                      <TableCell className="font-mono text-xs text-muted-foreground">
-                        {registro.id_autor ? (
-                          <span title={registro.id_autor}>
-                            {registro.id_autor.slice(0, 8)}...{registro.id_autor.slice(-4)}
-                          </span>
-                        ) : (
-                          <span className="italic text-muted-foreground/70">
-                            Sistema / Sin sesión
-                          </span>
-                        )}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setRegistroSeleccionado(registro)}>
-                          <Eye data-icon="inline-start" />
-                          Ver detalle
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+                      ) : (
+                        <span className="italic text-muted-foreground/70">
+                          Sistema / Sin sesión
+                        </span>
+                      )}
+                    </TableCell>
+                    <TableCell className="pr-6 text-right">
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        onClick={() => setRegistroSeleccionado(registro)}>
+                        <Eye data-icon="inline-start" />
+                        Ver detalle
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
           )}
         </CardContent>
 
-        <TablePaginationFooter
-          pagina={pagina}
-          totalPaginas={totalPaginas}
-          isPending={isPending}
-          onPaginaChange={cargarPagina}
-        />
+        {total > 0 && (
+          <TablePaginationFooter
+            pagina={pagina}
+            totalPaginas={totalPaginas}
+            isPending={isPending}
+            onPaginaChange={cargarPagina}
+          />
+        )}
       </Card>
 
       <AuditoriaDetalleDialog

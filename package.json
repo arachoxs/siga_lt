@@ -5,6 +5,8 @@
   "scripts": {
     "build": "next build",
     "codegen:routes": "node --no-warnings --experimental-strip-types lib/routes/routes.generator.ts",
+    "//codegen:types": "Requiere vincular el proyecto previamente con 'supabase link --project-ref <id>'",
+    "codegen:types": "supabase gen types typescript --remote > lib/supabase/database.types.ts",
     "predev": "pnpm codegen:routes",
     "prebuild": "pnpm codegen:routes",
     "dev": "next dev",

@@ -208,6 +208,7 @@ describe('personal.actions (registerPersonalAction)', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'http://localhost:3000')
   })
 
   it('rechaza la vinculación cuando los datos requeridos son inválidos o incompletos', async () => {
@@ -271,10 +272,11 @@ describe('personal.actions (registerPersonalAction)', () => {
       data: { success: true },
     })
 
-    // 1. Debe haber invitado al colaborador por correo
+    // 1. Debe haber invitado al usuario con redirectTo al callback de activación
     expect(supabase.auth.admin.inviteUserByEmail).toHaveBeenCalledWith(
       'carlos.gomez@siga.edu.co',
       expect.objectContaining({
+        redirectTo: expect.stringContaining('/auth/callback?next=/activar-cuenta'),
         data: {
           nombre: 'Carlos',
           apellidos: 'Gómez',
@@ -282,13 +284,14 @@ describe('personal.actions (registerPersonalAction)', () => {
       })
     )
 
-    // 2. Debe haber asignado el rol y activo: true en app_metadata
+    // 2. Debe haber asignado el rol, activo: true y primer_ingreso: true en app_metadata
     expect(supabase.auth.admin.updateUserById).toHaveBeenCalledWith(
       'e7f8a9b0-1234-4cde-8901-abcdef123456',
       {
         app_metadata: {
           rol: 'EDUCADOR',
           activo: true,
+          primer_ingreso: true,
         },
       }
     )

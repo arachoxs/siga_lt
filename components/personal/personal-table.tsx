@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useEffect, useCallback } from "react";
+import { useState, useTransition, useEffect, useCallback, useRef } from "react";
 import {
   Table,
   TableHeader,
@@ -23,7 +23,7 @@ import {
   PaginatedPersonalResult,
   PersonalColaborador,
 } from "@/features/personal/personal.schemas";
-import { Users } from "@phosphor-icons/react";
+import { Users, UserMinus } from "@phosphor-icons/react";
 import { DesactivarPersonalDialog } from "./desactivar-personal-dialog";
 
 interface PersonalTableProps {
@@ -71,8 +71,11 @@ export function PersonalTable({ initialData }: PersonalTableProps) {
     });
   }, []);
 
+  const hasLoadedRef = useRef(false);
+
   useEffect(() => {
-    if (!initialData) {
+    if (!initialData && !hasLoadedRef.current) {
+      hasLoadedRef.current = true;
       cargarPagina(1);
     }
   }, [initialData, cargarPagina]);
@@ -83,8 +86,8 @@ export function PersonalTable({ initialData }: PersonalTableProps) {
 
   return (
     <>
-      <Card className="w-full">
-        <CardHeader>
+      <Card className="w-full overflow-hidden gap-0 py-0 shadow-sm border border-border">
+        <CardHeader className="py-4 px-6 border-b">
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <div>
               <CardTitle>Colaboradores Registrados</CardTitle>
@@ -97,7 +100,7 @@ export function PersonalTable({ initialData }: PersonalTableProps) {
           </div>
         </CardHeader>
 
-        <CardContent className="p-0 px-3!">
+        <CardContent className="p-0">
           {errorMessage && (
             <div className="p-6 text-center text-sm text-destructive">
               {errorMessage}
@@ -120,90 +123,90 @@ export function PersonalTable({ initialData }: PersonalTableProps) {
           )}
 
           {!errorMessage && items.length > 0 && (
-            <div className="overflow-x-auto">
-              <Table aria-label="Tabla de colaboradores del centro cultural">
-                <TableHeader>
-                  <TableHead isRowHeader className="min-w-[220px]">
-                    Colaborador
-                  </TableHead>
-                  <TableHead className="min-w-[160px]">Documento</TableHead>
-                  <TableHead className="min-w-[240px]">
-                    Correo institucional
-                  </TableHead>
-                  <TableHead className="min-w-[140px]">Rol</TableHead>
-                  <TableHead className="min-w-[120px] text-right">
-                    Estado
-                  </TableHead>
-                  <TableHead className="min-w-[140px] text-right">
-                    Acciones
-                  </TableHead>
-                </TableHeader>
-                <TableBody>
-                  {items.map((colaborador) => {
-                    const nombreCompleto =
-                      `${colaborador.nombre} ${colaborador.apellidos}`.trim();
-                    return (
-                      <TableRow key={colaborador.id_usuario}>
-                        <TableCell className="font-medium text-foreground">
-                          {nombreCompleto}
-                        </TableCell>
-                        <TableCell>
-                          <span className="font-mono text-xs text-muted-foreground mr-1.5">
-                            {colaborador.tipo_documento}
-                          </span>
-                          <span className="font-mono text-sm">
-                            {colaborador.numero_documento}
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-muted-foreground text-sm">
-                          {colaborador.email}
-                        </TableCell>
-                        <TableCell>
-                          <Badge
-                            variant={
-                              colaborador.rol === "ADMINISTRATIVO"
-                                ? "secondary"
-                                : "outline"
-                            }>
-                            {colaborador.rol === "ADMINISTRATIVO"
-                              ? "Administrativo"
-                              : "Educador"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Badge
-                            variant={
-                              colaborador.activo ? "default" : "destructive"
-                            }>
-                            {colaborador.activo ? "Activo" : "Inactivo"}
-                          </Badge>
-                        </TableCell>
-                        <TableCell className="text-right">
-                          <Button
-                            variant="destructive"
-                            size="sm"
-                            isDisabled={!colaborador.activo}
-                            onClick={() =>
-                              setColaboradorADesactivar(colaborador)
-                            }>
-                            Desactivar
-                          </Button>
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </div>
+            <Table
+              aria-label="Tabla de colaboradores del centro cultural"
+              className="min-w-[680px]">
+              <TableHeader>
+                <TableHead isRowHeader className="w-[26%] pl-6">
+                  Colaborador
+                </TableHead>
+                <TableHead className="w-[16%]">Documento</TableHead>
+                <TableHead className="w-[26%]">Correo electrónico</TableHead>
+                <TableHead className="w-[14%]">Rol</TableHead>
+                <TableHead className="w-[10%] text-left">Estado</TableHead>
+                <TableHead className="w-[8%] pr-6 text-right">
+                  Acciones
+                </TableHead>
+              </TableHeader>
+              <TableBody>
+                {items.map((colaborador) => {
+                  const nombreCompleto =
+                    `${colaborador.nombre} ${colaborador.apellidos}`.trim();
+                  return (
+                    <TableRow key={colaborador.id_usuario}>
+                      <TableCell className="pl-6 font-medium text-foreground">
+                        {nombreCompleto}
+                      </TableCell>
+                      <TableCell>
+                        <span className="font-mono text-xs text-muted-foreground mr-1.5">
+                          {colaborador.tipo_documento}
+                        </span>
+                        <span className="font-mono text-sm">
+                          {colaborador.numero_documento}
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground text-sm">
+                        {colaborador.email}
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={
+                            colaborador.rol === "ADMINISTRATIVO"
+                              ? "secondary"
+                              : "outline"
+                          }>
+                          {colaborador.rol === "ADMINISTRATIVO"
+                            ? "Administrativo"
+                            : "Educador"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-left">
+                        <Badge
+                          variant={
+                            colaborador.activo ? "default" : "destructive"
+                          }>
+                          {colaborador.activo ? "Activo" : "Inactivo"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="pr-6 text-right">
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          isDisabled={!colaborador.activo}
+                          className="text-destructive border-destructive/20 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30"
+                          onClick={() =>
+                            setColaboradorADesactivar(colaborador)
+                          }>
+                          <UserMinus data-icon="inline-start" />
+                          Desactivar
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
           )}
         </CardContent>
 
-        <TablePaginationFooter
-          pagina={pagina}
-          totalPaginas={totalPaginas}
-          isPending={isPending}
-          onPaginaChange={cargarPagina}
-        />
+        {total > 0 && (
+          <TablePaginationFooter
+            pagina={pagina}
+            totalPaginas={totalPaginas}
+            isPending={isPending}
+            onPaginaChange={cargarPagina}
+          />
+        )}
       </Card>
 
       <DesactivarPersonalDialog
