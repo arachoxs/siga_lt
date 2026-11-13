@@ -26,4 +26,22 @@ export const authService = {
 
     return data.user
   },
+
+  async exchangeCodeForSession(supabase: SupabaseClient, code: string) {
+    if (!code || typeof code !== 'string' || code.trim() === '') {
+      throw new DomainError(
+        'El enlace de invitación es inválido o ha expirado.',
+        'INVALID_TOKEN'
+      )
+    }
+
+    const { error } = await supabase.auth.exchangeCodeForSession(code)
+
+    if (error) {
+      throw new DomainError(
+        'El enlace de invitación es inválido o ha expirado.',
+        'INVALID_TOKEN'
+      )
+    }
+  },
 }
