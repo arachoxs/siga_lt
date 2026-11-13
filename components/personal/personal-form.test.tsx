@@ -1,9 +1,17 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, fireEvent } from '@testing-library/react'
+import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { PersonalForm } from './personal-form'
+import { toast } from 'sonner'
 
 vi.mock('@/features/personal/personal.actions', () => ({
   registerPersonalAction: vi.fn(),
+}))
+
+vi.mock('sonner', () => ({
+  toast: {
+    success: vi.fn(),
+    error: vi.fn(),
+  },
 }))
 
 describe('PersonalForm', () => {
@@ -154,8 +162,15 @@ describe('PersonalForm', () => {
     // Comprobar llamada a la server action
     expect(registerPersonalAction).toHaveBeenCalled()
 
-    // Debe mostrar mensaje de éxito/confirmación
-    expect(await screen.findByText(/colaborador vinculado con éxito|invitación enviada/i)).toBeDefined()
+    // Debe mostrar toast de éxito/confirmación
+    await waitFor(() => {
+      expect(toast.success).toHaveBeenCalledWith(
+        'Colaborador vinculado con éxito',
+        expect.objectContaining({
+          description: expect.stringMatching(/invitación/i),
+        })
+      )
+    })
 
     // Los campos de texto deben haberse reseteado/limpiado
     expect((screen.getByLabelText(/número de documento/i) as HTMLInputElement).value).toBe('')

@@ -8,8 +8,13 @@ import { PAISES_VALIDOS, DEPARTAMENTOS_COLOMBIA } from "@/lib/schemas/geografia.
 import { registerPersonalSchema } from "@/features/personal/personal.schemas";
 import { registerPersonalAction } from "@/features/personal/personal.actions";
 import { GraduationCap, ShieldCheck } from "@phosphor-icons/react";
+import { toast } from "sonner";
 
-export function PersonalForm() {
+interface PersonalFormProps {
+  onSuccess?: () => void;
+}
+
+export function PersonalForm({ onSuccess }: PersonalFormProps = {}) {
   const formRef = useRef<HTMLFormElement>(null);
   const [rolSeleccionado, setRolSeleccionado] = useState<"EDUCADOR" | "ADMINISTRATIVO">("EDUCADOR");
   const [paisSeleccionado, setPaisSeleccionado] = useState("Colombia");
@@ -17,7 +22,6 @@ export function PersonalForm() {
   const [ciudadSeleccionada, setCiudadSeleccionada] = useState("");
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({});
   const [serverError, setServerError] = useState<string | null>(null);
-  const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 
   const selectClassName =
@@ -133,12 +137,15 @@ export function PersonalForm() {
           setFieldErrors(response.fieldErrors);
         }
       } else {
-        setSuccessMessage("Colaborador vinculado con éxito. Se ha enviado la invitación al correo electrónico.");
+        toast.success("Colaborador vinculado con éxito", {
+          description: "Se ha enviado la invitación al correo electrónico.",
+        });
         formRef.current?.reset();
         setDepartamentoSeleccionado("");
         setCiudadSeleccionada("");
         setRolSeleccionado("EDUCADOR");
         setPaisSeleccionado("Colombia");
+        onSuccess?.();
       }
     } finally {
       setIsPending(false);
@@ -147,15 +154,6 @@ export function PersonalForm() {
 
   return (
     <form ref={formRef} className="space-y-5" noValidate onSubmit={handleSubmit}>
-      {successMessage && (
-        <div
-          role="status"
-          className="rounded-2xl border border-primary/20 bg-primary/10 p-3.5 text-sm text-primary font-medium"
-        >
-          {successMessage}
-        </div>
-      )}
-
       {serverError && (
         <div
           role="alert"
