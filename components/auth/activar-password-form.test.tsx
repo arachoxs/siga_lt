@@ -137,4 +137,42 @@ describe('ActivarPasswordForm', () => {
       expect(authActions.activarPasswordAction).not.toHaveBeenCalled()
     })
   })
+
+  it('elimina el error de contraseña en tiempo real tan pronto cumple los requisitos de Zod', async () => {
+    render(<ActivarPasswordForm />)
+    const passInput = screen.getByLabelText(/^nueva contraseña/i)
+    const submitBtn = screen.getByRole('button', { name: /activar cuenta/i })
+
+    // 1. Submit para forzar el error
+    fireEvent.click(submitBtn)
+    await waitFor(() => {
+      expect(screen.getByText(/la contraseña debe tener al menos 8 caracteres/i)).toBeDefined()
+    })
+
+    // 2. Escribir contraseña válida en tiempo real
+    fireEvent.change(passInput, { target: { value: 'ContrasenaSegura2026@' } })
+
+    // 3. El error de requisitos debe desaparecer en tiempo real
+    expect(screen.queryByText(/la contraseña debe tener al menos 8 caracteres/i)).toBeNull()
+  })
+
+  it('muestra y limpia el error de coincidencia de contraseñas en tiempo real', async () => {
+    render(<ActivarPasswordForm />)
+    const passInput = screen.getByLabelText(/^nueva contraseña/i)
+    const confirmInput = screen.getByLabelText(/confirmar contraseña/i)
+
+    fireEvent.change(passInput, { target: { value: 'Segura2026!@#' } })
+
+    // Desenfocar con contraseña distinta muestra error
+    fireEvent.change(confirmInput, { target: { value: 'Distinta2026!@#' } })
+    fireEvent.blur(confirmInput)
+
+    expect(screen.getByText(/las contraseñas no coinciden/i)).toBeDefined()
+
+    // Corregir en tiempo real para que coincida exactamente
+    fireEvent.change(confirmInput, { target: { value: 'Segura2026!@#' } })
+
+    // El error debe desaparecer en tiempo real
+    expect(screen.queryByText(/las contraseñas no coinciden/i)).toBeNull()
+  })
 })
