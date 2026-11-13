@@ -4,15 +4,21 @@ import { useState, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { PAISES_VALIDOS, DEPARTAMENTOS_COLOMBIA } from "@/lib/schemas/geografia.schemas";
-import { registerPersonalSchema } from "@/features/personal/personal.schemas";
 import { registerPersonalAction } from "@/features/personal/personal.actions";
-import { GraduationCap, ShieldCheck } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { PersonalRoleSelector } from "./personal-role-selector";
+import { PersonalGeografiaFields } from "./personal-geografia-fields";
+import {
+  validatePersonalField,
+  validatePersonalFormClient,
+} from "./personal-form.helpers";
 
 interface PersonalFormProps {
   onSuccess?: () => void;
 }
+
+const SELECT_CLASS_NAME =
+  "font-sans h-9 w-full rounded-3xl border border-transparent bg-input/50 px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30";
 
 export function PersonalForm({ onSuccess }: PersonalFormProps = {}) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -24,71 +30,41 @@ export function PersonalForm({ onSuccess }: PersonalFormProps = {}) {
   const [serverError, setServerError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
 
-  const selectClassName =
-    "font-sans h-9 w-full rounded-3xl border border-transparent bg-input/50 px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/30";
-
-  const ciudadesDisponibles =
-    DEPARTAMENTOS_COLOMBIA.find((d) => d.departamento === departamentoSeleccionado)?.ciudades ?? [];
-
-  function validateSingleField(name: string, value: string, currentData?: Record<string, unknown>) {
-    // Si se valida fecha_nacimiento aislada, proveer placeholders válidos para campos requeridos por el schema base
-    const baseMockData: Record<string, unknown> =
-      name === "fecha_nacimiento"
-        ? {
-            tipo_documento: "CC",
-            numero_documento: "1000000000",
-            nombre: "Mock",
-            apellidos: "Mock",
-            genero: "MASCULINO",
-            email: "mock@lucytejada.app",
-          }
-        : {};
-
-    const dataToValidate = {
-      ...baseMockData,
+  function applyFieldValidation(name: string, value: string) {
+    const error = validatePersonalField({
+      name,
+      value,
       rol: rolSeleccionado,
-      pais_origen: paisSeleccionado,
-      ciudad_origen: ciudadSeleccionada || undefined,
-      ...currentData,
-      [name]: value,
-    };
+      pais: paisSeleccionado,
+      ciudad: ciudadSeleccionada,
+    });
 
-    const result = registerPersonalSchema.safeParse(dataToValidate);
-    if (!result.success) {
-      const issues = result.error.flatten().fieldErrors;
-      const fieldError = issues[name as keyof typeof issues];
-      if (fieldError && fieldError.length > 0) {
-        setFieldErrors((prev) => ({ ...prev, [name]: fieldError }));
-        return;
-      }
-    }
-
-    // Si pasó sin error para este campo, lo removemos
     setFieldErrors((prev) => {
       const updated = { ...prev };
-      delete updated[name];
+      if (error) {
+        updated[name] = error;
+      } else {
+        delete updated[name];
+      }
       return updated;
     });
   }
 
   function handleFieldChange(name: string, value: string) {
-    // Si ya había un error en este campo, validar inmediatamente para removerlo al corregir
     if (fieldErrors[name]) {
-      validateSingleField(name, value);
+      applyFieldValidation(name, value);
     }
   }
 
   function handleFieldBlur(name: string, value: string) {
-    if (name === "ciudad_origen" && paisSeleccionado === "Colombia") {
-      if (!value) {
-        setFieldErrors((prev) => ({
-          ...prev,
-          ciudad_origen: ["El municipio es requerido"],
-        }));
-        return;
-      }
+    if (name === "ciudad_origen" && paisSeleccionado === "Colombia" && !value) {
+      setFieldErrors((prev) => ({
+        ...prev,
+        ciudad_origen: ["El municipio es requerido"],
+      }));
+      return;
     }
-    validateSingleField(name, value);
+    applyFieldValidation(name, value);
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -96,33 +72,15 @@ export function PersonalForm({ onSuccess }: PersonalFormProps = {}) {
     setServerError(null);
 
     const formData = new FormData(event.currentTarget);
-    const rawData = Object.fromEntries(formData.entries());
-    const newErrors: Record<string, string[]> = {};
+    const { errors } = validatePersonalFormClient(
+      formData,
+      paisSeleccionado,
+      departamentoSeleccionado,
+      ciudadSeleccionada
+    );
 
-    // 1. Validar departamento obligatorio en el cliente para Colombia
-    if (paisSeleccionado === "Colombia" && !departamentoSeleccionado) {
-      newErrors.departamento = ["El departamento es requerido"];
-    }
-
-    // 2. Validar ciudad obligatoria en el cliente para Colombia
-    if (paisSeleccionado === "Colombia" && (!ciudadSeleccionada || ciudadSeleccionada === "")) {
-      newErrors.ciudad_origen = ["El municipio es requerido"];
-    }
-
-    // Normalizar ciudad_origen opcional si viene vacía y el país no es Colombia
-    if (rawData.pais_origen !== "Colombia" && !rawData.ciudad_origen) {
-      delete rawData.ciudad_origen;
-    }
-
-    const result = registerPersonalSchema.safeParse(rawData);
-    if (!result.success) {
-      const parsedErrors = result.error.flatten().fieldErrors;
-      setFieldErrors({ ...newErrors, ...parsedErrors });
-      return;
-    }
-
-    if (Object.keys(newErrors).length > 0) {
-      setFieldErrors(newErrors);
+    if (errors) {
+      setFieldErrors(errors);
       return;
     }
 
@@ -163,55 +121,7 @@ export function PersonalForm({ onSuccess }: PersonalFormProps = {}) {
         </div>
       )}
 
-      {/* Selector destacado de Rol mediante Radio Cards */}
-      <div className="space-y-3">
-        <Label className="text-sm font-semibold text-foreground">
-          Rol del colaborador en la institución
-        </Label>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3" role="radiogroup" aria-label="Rol del colaborador">
-          <label
-            htmlFor="rol-educador"
-            className={`flex items-center justify-center gap-2.5 p-3.5 rounded-2xl border-2 cursor-pointer transition-all ${
-              rolSeleccionado === "EDUCADOR"
-                ? "border-primary shadow-xs"
-                : "border-border/60 hover:border-border hover:bg-muted/30"
-            }`}
-          >
-            <input
-              type="radio"
-              id="rol-educador"
-              name="rol"
-              value="EDUCADOR"
-              checked={rolSeleccionado === "EDUCADOR"}
-              onChange={() => setRolSeleccionado("EDUCADOR")}
-              className="sr-only"
-            />
-            <GraduationCap className="h-5 w-5 text-black dark:text-white" />
-            <span className="font-medium text-sm text-foreground">Educador</span>
-          </label>
-
-          <label
-            htmlFor="rol-administrativo"
-            className={`flex items-center justify-center gap-2.5 p-3.5 rounded-2xl border-2 cursor-pointer transition-all ${
-              rolSeleccionado === "ADMINISTRATIVO"
-                ? "border-primary shadow-xs"
-                : "border-border/60 hover:border-border hover:bg-muted/30"
-            }`}
-          >
-            <input
-              type="radio"
-              id="rol-administrativo"
-              name="rol"
-              value="ADMINISTRATIVO"
-              checked={rolSeleccionado === "ADMINISTRATIVO"}
-              onChange={() => setRolSeleccionado("ADMINISTRATIVO")}
-              className="sr-only"
-            />
-            <ShieldCheck className="h-5 w-5 text-black dark:text-white" />
-            <span className="font-medium text-sm text-foreground">Administrativo</span>
-          </label>
-        </div>
-      </div>
+      <PersonalRoleSelector value={rolSeleccionado} onChange={setRolSeleccionado} />
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div className="space-y-2">
@@ -220,7 +130,7 @@ export function PersonalForm({ onSuccess }: PersonalFormProps = {}) {
             id="tipo_documento"
             name="tipo_documento"
             defaultValue=""
-            className={selectClassName}
+            className={SELECT_CLASS_NAME}
             onChange={(e) => handleFieldChange("tipo_documento", e.target.value)}
             onBlur={(e) => handleFieldBlur("tipo_documento", e.target.value)}
           >
@@ -304,7 +214,7 @@ export function PersonalForm({ onSuccess }: PersonalFormProps = {}) {
             id="genero"
             name="genero"
             defaultValue=""
-            className={selectClassName}
+            className={SELECT_CLASS_NAME}
             onChange={(e) => handleFieldChange("genero", e.target.value)}
             onBlur={(e) => handleFieldBlur("genero", e.target.value)}
           >
@@ -319,98 +229,42 @@ export function PersonalForm({ onSuccess }: PersonalFormProps = {}) {
         </div>
       </div>
 
-      <div className={`grid grid-cols-1 ${paisSeleccionado === "Colombia" ? "md:grid-cols-3" : "md:grid-cols-1"} gap-4`}>
-        <div className="space-y-2">
-          <Label htmlFor="pais_origen">País de origen</Label>
-          <select
-            id="pais_origen"
-            name="pais_origen"
-            value={paisSeleccionado}
-            onChange={(e) => {
-              setPaisSeleccionado(e.target.value);
-              setDepartamentoSeleccionado("");
-              setCiudadSeleccionada("");
-            }}
-            className={selectClassName}
-          >
-            {PAISES_VALIDOS.map((pais) => (
-              <option key={pais} value={pais}>
-                {pais}
-              </option>
-            ))}
-          </select>
-          {fieldErrors.pais_origen && (
-            <p className="text-xs text-destructive">{fieldErrors.pais_origen[0]}</p>
-          )}
-        </div>
-
-        {paisSeleccionado === "Colombia" && (
-          <>
-            <div className="space-y-2">
-              <Label htmlFor="departamento_filtro">Departamento</Label>
-              <select
-                id="departamento_filtro"
-                value={departamentoSeleccionado}
-                onChange={(e) => {
-                  setDepartamentoSeleccionado(e.target.value);
-                  setCiudadSeleccionada("");
-                  if (e.target.value) {
-                    setFieldErrors((prev) => {
-                      const updated = { ...prev };
-                      delete updated.departamento;
-                      return updated;
-                    });
-                  }
-                }}
-                onBlur={() => {
-                  if (paisSeleccionado === "Colombia" && !departamentoSeleccionado) {
-                    setFieldErrors((prev) => ({
-                      ...prev,
-                      departamento: ["El departamento es requerido"],
-                    }));
-                  }
-                }}
-                className={selectClassName}
-              >
-                <option value="">Seleccione un departamento</option>
-                {DEPARTAMENTOS_COLOMBIA.map((d) => (
-                  <option key={d.departamento} value={d.departamento}>
-                    {d.departamento}
-                  </option>
-                ))}
-              </select>
-              {fieldErrors.departamento && (
-                <p className="text-xs text-destructive">{fieldErrors.departamento[0]}</p>
-              )}
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="ciudad_origen">Ciudad de origen</Label>
-              <select
-                id="ciudad_origen"
-                name="ciudad_origen"
-                value={ciudadSeleccionada}
-                onChange={(e) => {
-                  setCiudadSeleccionada(e.target.value);
-                  handleFieldChange("ciudad_origen", e.target.value);
-                }}
-                onBlur={(e) => handleFieldBlur("ciudad_origen", e.target.value)}
-                className={selectClassName}
-              >
-                <option value="">Seleccione una ciudad</option>
-                {ciudadesDisponibles.map((ciudad, idx) => (
-                  <option key={`${departamentoSeleccionado}-${ciudad}-${idx}`} value={ciudad}>
-                    {ciudad}
-                  </option>
-                ))}
-              </select>
-              {fieldErrors.ciudad_origen && (
-                <p className="text-xs text-destructive">{fieldErrors.ciudad_origen[0]}</p>
-              )}
-            </div>
-          </>
-        )}
-      </div>
+      <PersonalGeografiaFields
+        paisSeleccionado={paisSeleccionado}
+        departamentoSeleccionado={departamentoSeleccionado}
+        ciudadSeleccionada={ciudadSeleccionada}
+        fieldErrors={fieldErrors}
+        selectClassName={SELECT_CLASS_NAME}
+        onPaisChange={(pais) => {
+          setPaisSeleccionado(pais);
+          setDepartamentoSeleccionado("");
+          setCiudadSeleccionada("");
+        }}
+        onDepartamentoChange={(depto) => {
+          setDepartamentoSeleccionado(depto);
+          setCiudadSeleccionada("");
+          if (depto) {
+            setFieldErrors((prev) => {
+              const updated = { ...prev };
+              delete updated.departamento;
+              return updated;
+            });
+          }
+        }}
+        onDepartamentoBlur={() => {
+          if (paisSeleccionado === "Colombia" && !departamentoSeleccionado) {
+            setFieldErrors((prev) => ({
+              ...prev,
+              departamento: ["El departamento es requerido"],
+            }));
+          }
+        }}
+        onCiudadChange={(ciudad) => {
+          setCiudadSeleccionada(ciudad);
+          handleFieldChange("ciudad_origen", ciudad);
+        }}
+        onCiudadBlur={(ciudad) => handleFieldBlur("ciudad_origen", ciudad)}
+      />
 
       <div className="space-y-2">
         <Label htmlFor="email">Correo electrónico</Label>
@@ -428,8 +282,8 @@ export function PersonalForm({ onSuccess }: PersonalFormProps = {}) {
       </div>
 
       <div className="pt-4">
-        <Button type="submit" isDisabled={isPending} className="w-full py-5 text-base font-bold">
-          {isPending ? "Vinculando..." : "Vincular colaborador"}
+        <Button type="submit" className="w-full" isDisabled={isPending}>
+          {isPending ? "Vinculando colaborador..." : "Vincular colaborador"}
         </Button>
       </div>
     </form>

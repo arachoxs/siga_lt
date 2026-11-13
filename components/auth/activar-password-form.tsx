@@ -27,11 +27,11 @@ export function ActivarPasswordForm() {
 
   // Reglas de validación para el checklist en tiempo real
   const requisitos = [
-    { label: "Mínimo 8 caracteres", cumplido: password.length >= 8 },
-    { label: "Una letra mayúscula", cumplido: /[A-Z]/.test(password) },
-    { label: "Una letra minúscula", cumplido: /[a-z]/.test(password) },
-    { label: "Un número (0-9)", cumplido: /[0-9]/.test(password) },
-    { label: "Un carácter especial (!@#$%...)", cumplido: /[^A-Za-z0-9]/.test(password) },
+    { id: "longitud", label: "Mínimo 8 caracteres", cumplido: password.length >= 8 },
+    { id: "mayuscula", label: "Una letra mayúscula", cumplido: /[A-Z]/.test(password) },
+    { id: "minuscula", label: "Una letra minúscula", cumplido: /[a-z]/.test(password) },
+    { id: "numero", label: "Un número (0-9)", cumplido: /[0-9]/.test(password) },
+    { id: "especial", label: "Un carácter especial (!@#$%...)", cumplido: /[^A-Za-z0-9]/.test(password) },
   ];
 
   // Validación en tiempo real basada en el esquema Zod
@@ -207,8 +207,8 @@ export function ActivarPasswordForm() {
               Requisitos de seguridad:
             </span>
             <div className="flex flex-col gap-1.5">
-              {requisitos.map((req, idx) => (
-                <div key={idx} className="flex items-center gap-2 text-xs">
+              {requisitos.map((req) => (
+                <div key={req.id} className="flex items-center gap-2 text-xs">
                   {req.cumplido ? (
                     <CheckCircle className="text-primary size-4" weight="fill" />
                   ) : (
