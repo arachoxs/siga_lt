@@ -1,4 +1,4 @@
-import { SupabaseClient } from "@supabase/supabase-js";
+import type { AppSupabaseClient } from "@/lib/supabase/types";
 import { DomainError } from "@/lib/errors";
 import {
   RegisterPersonalInput,
@@ -9,7 +9,7 @@ import {
 
 export const personalService = {
   async registerPersonal(
-    supabase: SupabaseClient,
+    supabase: AppSupabaseClient,
     input: RegisterPersonalInput,
   ) {
     // 1. Validar que no exista un usuario con el mismo documento en la tabla public.usuario
@@ -115,7 +115,7 @@ export const personalService = {
   },
 
   async desactivarPersonal(
-    supabase: SupabaseClient,
+    supabase: AppSupabaseClient,
     params: { idUsuario: string; idUsuarioSesion?: string }
   ) {
     if (params.idUsuario === params.idUsuarioSesion) {
@@ -163,7 +163,7 @@ export const personalService = {
   },
 
   async listPersonal(
-    supabase: SupabaseClient,
+    supabase: AppSupabaseClient,
     input: ListPersonalInput = { pagina: 1, limite: 10 }
   ): Promise<PaginatedPersonalResult> {
     const pagina = input.pagina ?? 1;
