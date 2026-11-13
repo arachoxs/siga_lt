@@ -1,117 +1,62 @@
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
+import { setupActionTest } from '@/test/action-harness'
 import { listAuditoriaAction } from './auditoria.actions'
 import { RegistroAuditoria } from './auditoria.schemas'
-import * as serverClient from '@/lib/supabase/server'
 
-vi.mock('@/lib/supabase/server', () => ({
-  createClient: vi.fn(),
-}))
-
-function mockSupabase(estadoInicial: {
-  rolUsuarioActual?: string | null
-  idUsuarioActual?: string | null
-  registrosAuditoria?: RegistroAuditoria[]
-  totalRegistros?: number
-} = {}) {
-  const rolUsuarioActual =
-    estadoInicial.rolUsuarioActual !== undefined
-      ? estadoInicial.rolUsuarioActual
-      : 'SUPERADMINISTRADOR'
-  const idUsuarioActual =
-    estadoInicial.idUsuarioActual !== undefined
-      ? estadoInicial.idUsuarioActual
-      : 'superadmin-sesion-id'
-
-  const serverSupabaseMock = {
-    auth: {
-      getUser: vi.fn(async () => ({
-        data: {
-          user: rolUsuarioActual
-            ? {
-                id: idUsuarioActual,
-                app_metadata: { rol: rolUsuarioActual },
-              }
-            : null,
-        },
-        error: null,
-      })),
-    },
-    from: vi.fn((table: string) => {
-      if (table === 'registro_auditoria') {
-        let fromIndex = 0
-        let toIndex = 9
-
-        const queryBuilder = {
-          order: vi.fn().mockReturnThis(),
-          range: vi.fn((from: number, to: number) => {
-            fromIndex = from
-            toIndex = to
-            return queryBuilder
-          }),
-          then<TResult = { data: RegistroAuditoria[]; count: number; error: null | { message: string } }>(
-            onfulfilled?: (value: { data: RegistroAuditoria[]; count: number; error: null | { message: string } }) => TResult | PromiseLike<TResult>
-          ): Promise<TResult> {
-            const list = estadoInicial.registrosAuditoria ?? []
-            const data = list.slice(fromIndex, toIndex + 1)
-            const count = estadoInicial.totalRegistros ?? list.length
-            const result = { data, count, error: null }
-            const promise = Promise.resolve(result)
-            return onfulfilled ? promise.then(onfulfilled) : (promise as unknown as Promise<TResult>)
-          },
-        }
-        return {
-          select: vi.fn(() => queryBuilder),
-        }
-      }
-
-      return {
-        select: vi.fn(),
-      }
-    }),
+function crearRegistro(override: Partial<RegistroAuditoria> = {}): RegistroAuditoria {
+  return {
+    id_auditoria: 1,
+    tabla_afectada: 'usuario',
+    operacion: 'INSERT',
+    id_registro: 'user-1',
+    datos_previos: null,
+    datos_nuevos: { nombre: 'Carlos' },
+    id_autor: 'b3c4d5e6-7890-4abc-def1-234567890abc',
+    fecha_creacion: '2026-11-10T17:00:00.000Z',
+    ...override,
   }
-
-  vi.mocked(serverClient.createClient).mockResolvedValue(
-    serverSupabaseMock as unknown as Awaited<ReturnType<typeof serverClient.createClient>>
-  )
-
-  return serverSupabaseMock
 }
 
 describe('listAuditoriaAction', () => {
-  it('retorna el listado de auditoría ordenado cronológicamente con paginación', async () => {
-    const registrosMock: RegistroAuditoria[] = Array.from({ length: 15 }, (_, i) => ({
-      id_auditoria: i + 1,
-      tabla_afectada: 'usuario',
-      operacion: (i % 2 === 0 ? 'INSERT' : 'UPDATE') as 'INSERT' | 'UPDATE',
-      id_registro: `user-${i + 1}`,
-      datos_previos: i % 2 === 0 ? null : { nombre: 'Nombre Anterior' },
-      datos_nuevos: { nombre: `Nombre ${i + 1}` },
-      id_autor: 'b3c4d5e6-7890-4abc-def1-234567890abc',
-      fecha_creacion: new Date(Date.now() - i * 60000).toISOString(),
-    }))
+  it('retorna el listado de auditoría ordenado cronológicamente (más reciente primero) con paginación', async () => {
+    // Sembrados intencionalmente fuera de orden para validar el ordenamiento descendente real
+    const baseMs = Date.parse('2026-11-10T17:00:00.000Z')
+    const desordenados: RegistroAuditoria[] = [
+      crearRegistro({ id_auditoria: 1, fecha_creacion: new Date(baseMs - 120_000).toISOString() }),
+      crearRegistro({ id_auditoria: 3, fecha_creacion: new Date(baseMs).toISOString() }),
+      crearRegistro({ id_auditoria: 2, fecha_creacion: new Date(baseMs - 60_000).toISOString() }),
+      ...Array.from({ length: 12 }, (_, i) =>
+        crearRegistro({
+          id_auditoria: i + 4,
+          fecha_creacion: new Date(baseMs - (i + 3) * 60_000).toISOString(),
+        })
+      ),
+    ]
 
-    mockSupabase({
-      rolUsuarioActual: 'SUPERADMINISTRADOR',
-      registrosAuditoria: registrosMock,
-      totalRegistros: 15,
+    setupActionTest({
+      session: { rol: 'SUPERADMINISTRADOR' },
+      seed: { registro_auditoria: desordenados },
     })
 
-    const result = await listAuditoriaAction({ pagina: 2, limite: 10 })
+    const pagina1 = await listAuditoriaAction({ pagina: 1, limite: 2 })
+    expect(pagina1.success).toBe(true)
+    if (pagina1.success && pagina1.data) {
+      expect(pagina1.data.items.map((r) => r.id_auditoria)).toEqual([3, 2])
+      expect(pagina1.data.total).toBe(15)
+      expect(pagina1.data.totalPaginas).toBe(8)
+    }
 
-    expect(result).toEqual({
-      success: true,
-      data: {
-        items: registrosMock.slice(10, 15),
-        total: 15,
-        pagina: 2,
-        limite: 10,
-        totalPaginas: 2,
-      },
-    })
+    const pagina2 = await listAuditoriaAction({ pagina: 2, limite: 10 })
+    expect(pagina2.success).toBe(true)
+    if (pagina2.success && pagina2.data) {
+      expect(pagina2.data.items).toHaveLength(5)
+      expect(pagina2.data.pagina).toBe(2)
+      expect(pagina2.data.totalPaginas).toBe(2)
+    }
   })
 
   it('incluye fecha/hora, autor, entidad afectada, tipo de operación y datos previos/nuevos para cada registro', async () => {
-    const registroCompleto: RegistroAuditoria = {
+    const registroCompleto = crearRegistro({
       id_auditoria: 1,
       tabla_afectada: 'usuario',
       operacion: 'UPDATE',
@@ -120,35 +65,29 @@ describe('listAuditoriaAction', () => {
       datos_nuevos: { nombre: 'Nombre Nuevo', activo: false },
       id_autor: 'b3c4d5e6-7890-4abc-def1-234567890abc',
       fecha_creacion: '2026-11-10T17:00:00.000Z',
-    }
+    })
 
-    mockSupabase({
-      rolUsuarioActual: 'SUPERADMINISTRADOR',
-      registrosAuditoria: [registroCompleto],
-      totalRegistros: 1,
+    setupActionTest({
+      session: { rol: 'SUPERADMINISTRADOR' },
+      seed: { registro_auditoria: [registroCompleto] },
     })
 
     const result = await listAuditoriaAction({ pagina: 1, limite: 10 })
 
-    expect(result.success).toBe(true)
-    if (result.success && result.data) {
-      const item = result.data.items[0]
-      expect(item.id_auditoria).toBe(1)
-      expect(item.tabla_afectada).toBe('usuario')
-      expect(item.operacion).toBe('UPDATE')
-      expect(item.id_registro).toBe('user-uuid-1234')
-      expect(item.datos_previos).toEqual({ nombre: 'Nombre Anterior', activo: true })
-      expect(item.datos_nuevos).toEqual({ nombre: 'Nombre Nuevo', activo: false })
-      expect(item.id_autor).toBe('b3c4d5e6-7890-4abc-def1-234567890abc')
-      expect(item.fecha_creacion).toBe('2026-11-10T17:00:00.000Z')
-    }
+    expect(result).toEqual({
+      success: true,
+      data: {
+        items: [registroCompleto],
+        total: 1,
+        pagina: 1,
+        limite: 10,
+        totalPaginas: 1,
+      },
+    })
   })
 
   it('rechaza la consulta si el usuario no está autenticado', async () => {
-    mockSupabase({
-      rolUsuarioActual: null,
-      idUsuarioActual: null,
-    })
+    setupActionTest({ session: null })
 
     const result = await listAuditoriaAction({ pagina: 1, limite: 10 })
 
@@ -158,12 +97,10 @@ describe('listAuditoriaAction', () => {
     })
   })
 
-  it.each(['ADMINISTRATIVO', 'EDUCADOR', 'ESTUDIANTE'])(
+  it.each(['ADMINISTRATIVO', 'EDUCADOR', 'ESTUDIANTE'] as const)(
     'deniega el acceso si el rol es %s',
     async (rolNoAutorizado) => {
-      mockSupabase({
-        rolUsuarioActual: rolNoAutorizado,
-      })
+      setupActionTest({ session: { rol: rolNoAutorizado } })
 
       const result = await listAuditoriaAction({ pagina: 1, limite: 10 })
 
