@@ -1,4 +1,3 @@
-import { vi } from 'vitest'
 import type { User } from '@supabase/supabase-js'
 import type { Database } from '@/lib/supabase/database.types'
 import type { AppSupabaseClient } from '@/lib/supabase/types'
@@ -261,7 +260,7 @@ export function createFakeSupabase(options: FakeSupabaseOptions = {}) {
 
   const client = {
     from: (table: string) => createQueryBuilder(table),
-    rpc: vi.fn(async (fnName: string, args?: unknown) => {
+    rpc: async (fnName: string, args?: unknown) => {
       const err = consumeFailure(`rpc.${fnName}`)
       if (err) return { data: null, error: err }
       const custom = options.rpcs?.[fnName as keyof Functions & string]
@@ -269,15 +268,15 @@ export function createFakeSupabase(options: FakeSupabaseOptions = {}) {
         return { data: await custom(args), error: null }
       }
       return { data: null, error: null }
-    }),
+    },
     auth: {
-      getUser: vi.fn(async () => {
+      getUser: async () => {
         const err = consumeFailure('auth.getUser')
         if (err) return { data: { user: null }, error: err }
         const found = authUsers.find((u) => u.id === currentSessionUserId)
         return { data: { user: found ? toUser(found) : null }, error: null }
-      }),
-      signInWithPassword: vi.fn(async ({ email, password }: { email: string; password: string }) => {
+      },
+      signInWithPassword: async ({ email, password }: { email: string; password: string }) => {
         const err = consumeFailure('auth.signInWithPassword')
         if (err) return { data: { user: null, session: null }, error: err }
         const found = authUsers.find((u) => u.email === email && u.password === password)
@@ -286,8 +285,8 @@ export function createFakeSupabase(options: FakeSupabaseOptions = {}) {
         }
         currentSessionUserId = found.id
         return { data: { user: toUser(found), session: { access_token: 'fake-jwt' } }, error: null }
-      }),
-      verifyOtp: vi.fn(async ({ token_hash }: { token_hash: string }) => {
+      },
+      verifyOtp: async ({ token_hash }: { token_hash: string }) => {
         const err = consumeFailure('auth.verifyOtp')
         if (err) return { data: { user: null, session: null }, error: err }
         const found = authUsers.find((u) => (u.otpToken ?? u.id) === token_hash)
@@ -296,21 +295,21 @@ export function createFakeSupabase(options: FakeSupabaseOptions = {}) {
         }
         currentSessionUserId = found.id
         return { data: { user: toUser(found), session: { access_token: 'fake-jwt' } }, error: null }
-      }),
-      updateUser: vi.fn(async ({ password }: { password?: string }) => {
+      },
+      updateUser: async ({ password }: { password?: string }) => {
         const err = consumeFailure('auth.updateUser')
         if (err) return { data: { user: null }, error: err }
         const found = authUsers.find((u) => u.id === currentSessionUserId)
         if (!found) return { data: { user: null }, error: { message: 'No session' } }
         if (password) found.password = password
         return { data: { user: toUser(found) }, error: null }
-      }),
-      signOut: vi.fn(async () => {
+      },
+      signOut: async () => {
         currentSessionUserId = null
         return { error: null }
-      }),
+      },
       admin: {
-        inviteUserByEmail: vi.fn(async (email: string, opts?: { data?: Record<string, unknown> }) => {
+        inviteUserByEmail: async (email: string, opts?: { data?: Record<string, unknown> }) => {
           const err = consumeFailure('auth.admin.inviteUserByEmail')
           if (err) return { data: { user: null }, error: err }
           if (authUsers.some((u) => u.email === email)) {
@@ -330,8 +329,8 @@ export function createFakeSupabase(options: FakeSupabaseOptions = {}) {
           }
           authUsers.push(newUser)
           return { data: { user: toUser(newUser) }, error: null }
-        }),
-        updateUserById: vi.fn(async (id: string, attrs: { app_metadata?: Record<string, unknown> }) => {
+        },
+        updateUserById: async (id: string, attrs: { app_metadata?: Record<string, unknown> }) => {
           const err = consumeFailure('auth.admin.updateUserById')
           if (err) return { data: { user: null }, error: err }
           const found = authUsers.find((u) => u.id === id)
@@ -340,14 +339,14 @@ export function createFakeSupabase(options: FakeSupabaseOptions = {}) {
             found.app_metadata = { ...found.app_metadata, ...attrs.app_metadata }
           }
           return { data: { user: toUser(found) }, error: null }
-        }),
-        deleteUser: vi.fn(async (id: string) => {
+        },
+        deleteUser: async (id: string) => {
           const err = consumeFailure('auth.admin.deleteUser')
           if (err) return { data: { user: null }, error: err }
           const idx = authUsers.findIndex((u) => u.id === id)
           if (idx !== -1) authUsers.splice(idx, 1)
           return { data: { user: {} }, error: null }
-        }),
+        },
       },
     },
   } as unknown as AppSupabaseClient
