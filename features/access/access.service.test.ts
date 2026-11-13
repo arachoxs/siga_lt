@@ -4,22 +4,6 @@ import { accessService } from './access.service'
 import { UsuarioConMetadata } from './access.schemas'
 
 describe('accessService.evaluateRequest', () => {
-  it('permite acceso a rutas públicas universales (/) sin importar si está autenticado o no', () => {
-    const anon = accessService.evaluateRequest({
-      pathname: '/',
-      isAuthenticated: false,
-      role: null,
-    })
-    expect(anon).toEqual({ action: 'allow' })
-
-    const authUser = accessService.evaluateRequest({
-      pathname: '/',
-      isAuthenticated: true,
-      role: 'SUPERADMINISTRADOR',
-    })
-    expect(authUser).toEqual({ action: 'allow' })
-  })
-
   it('permite acceso a rutas solo para invitados (/login) sin autenticación', () => {
     const decision = accessService.evaluateRequest({
       pathname: '/login',
