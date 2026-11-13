@@ -230,4 +230,65 @@ describe('activarPasswordAction', () => {
       expect(result.error).toBeDefined()
     }
   })
+
+  it('bloquea la acción con error de permisos si el usuario autenticado tiene un rol no autorizado (ej: ESTUDIANTE)', async () => {
+    mockSupabase({
+      usuarioAuth: { id: 'est-1', app_metadata: { rol: 'ESTUDIANTE', activo: true } },
+    })
+
+    const formData = new FormData()
+    formData.append('password', contrasenaValida.password)
+    formData.append('confirmacionPassword', contrasenaValida.confirmacionPassword)
+
+    const result = await activarPasswordAction(formData)
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.error).toBe('No tiene permisos para realizar esta acción.')
+    }
+  })
+
+  it('retorna error y no invoca la RPC si la actualización de contraseña en Supabase Auth falla', async () => {
+    const supabase = mockSupabase({
+      errorUpdateUser: { message: 'Database error updating password' },
+    })
+
+    const formData = new FormData()
+    formData.append('password', contrasenaValida.password)
+    formData.append('confirmacionPassword', contrasenaValida.confirmacionPassword)
+
+    const result = await activarPasswordAction(formData)
+    expect(result.success).toBe(false)
+    expect(supabase.rpc).not.toHaveBeenCalled()
+    expect(redirect).not.toHaveBeenCalled()
+  })
+
+  it('retorna error si la llamada RPC completar_activacion_cuenta falla', async () => {
+    const supabase = mockSupabase({
+      errorRpc: { message: 'RPC execution failed' },
+    })
+
+    const formData = new FormData()
+    formData.append('password', contrasenaValida.password)
+    formData.append('confirmacionPassword', contrasenaValida.confirmacionPassword)
+
+    const result = await activarPasswordAction(formData)
+    expect(result.success).toBe(false)
+    expect(supabase.auth.updateUser).toHaveBeenCalled()
+    expect(supabase.rpc).toHaveBeenCalledWith('completar_activacion_cuenta')
+    expect(redirect).not.toHaveBeenCalled()
+  })
+
+  it('rechaza la acción si la confirmación de contraseña no coincide', async () => {
+    mockSupabase()
+
+    const formData = new FormData()
+    formData.append('password', 'Valida123!@#')
+    formData.append('confirmacionPassword', 'Distinta123!@#')
+
+    const result = await activarPasswordAction(formData)
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.fieldErrors?.confirmacionPassword).toBeDefined()
+    }
+  })
 })
