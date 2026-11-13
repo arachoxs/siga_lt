@@ -31,10 +31,6 @@ export default async function PersonalAdminPage() {
               <DialogTitle className="text-2xl font-bold">
                 Vincular nuevo colaborador
               </DialogTitle>
-              <DialogDescription>
-                Ingrese los datos personales y el rol para emitir
-                la invitación por correo.
-              </DialogDescription>
             </DialogHeader>
 
             <PersonalForm />
