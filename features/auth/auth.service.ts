@@ -1,6 +1,6 @@
-import { type EmailOtpType, SupabaseClient } from '@supabase/supabase-js'
+import { SupabaseClient } from '@supabase/supabase-js'
 import { DomainError } from '@/lib/errors'
-import { LoginInput } from './auth.schemas'
+import { LoginInput, type AuthCallbackInput } from './auth.schemas'
 import { accessService } from '@/features/access/access.service'
 
 export const authService = {
@@ -29,7 +29,7 @@ export const authService = {
 
   async verifyOtp(
     supabase: SupabaseClient,
-    params: { token_hash: string; type: EmailOtpType }
+    params: AuthCallbackInput
   ) {
     if (!params.token_hash || typeof params.token_hash !== 'string' || params.token_hash.trim() === '') {
       throw new DomainError(
