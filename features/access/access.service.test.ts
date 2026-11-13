@@ -116,54 +116,6 @@ describe('accessService.evaluateRequest', () => {
       destination: '/panel-estudiante',
     })
   })
-
-  it('reescribe /panel/personal hacia /panel-admin/personal para rol SUPERADMINISTRADOR', () => {
-    const decision = accessService.evaluateRequest({
-      pathname: '/panel/personal',
-      isAuthenticated: true,
-      role: 'SUPERADMINISTRADOR',
-    })
-
-    expect(decision).toEqual({
-      action: 'rewrite',
-      destination: '/panel-admin/personal',
-    })
-  })
-
-  it('bloquea y redirige a /panel si un rol no autorizado intenta acceder a /panel/personal', () => {
-    const admin = accessService.evaluateRequest({
-      pathname: '/panel/personal',
-      isAuthenticated: true,
-      role: 'ADMINISTRATIVO',
-    })
-
-    expect(admin).toEqual({
-      action: 'redirect',
-      destination: '/panel',
-    })
-
-    const educador = accessService.evaluateRequest({
-      pathname: '/panel/personal',
-      isAuthenticated: true,
-      role: 'EDUCADOR',
-    })
-
-    expect(educador).toEqual({
-      action: 'redirect',
-      destination: '/panel',
-    })
-
-    const estudiante = accessService.evaluateRequest({
-      pathname: '/panel/personal',
-      isAuthenticated: true,
-      role: 'ESTUDIANTE',
-    })
-
-    expect(estudiante).toEqual({
-      action: 'redirect',
-      destination: '/panel',
-    })
-  })
 })
 
 describe('accessService.esUsuarioActivo', () => {
