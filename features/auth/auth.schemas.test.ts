@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { activarPasswordSchema } from './auth.schemas'
+import { activarPasswordSchema, authCallbackSchema } from './auth.schemas'
 
 describe('activarPasswordSchema', () => {
   it('rechaza contraseñas que no cumplen con los requisitos mínimos de seguridad (longitud, caracteres) o cuando la confirmación no coincide', () => {
@@ -75,5 +75,36 @@ describe('activarPasswordSchema', () => {
       expect(valida.data.password).toBe('MiContrasenaSegura2026@')
       expect(valida.data.confirmacionPassword).toBe('MiContrasenaSegura2026@')
     }
+  })
+})
+
+describe('authCallbackSchema', () => {
+  it('valida exitosamente parámetros correctos de callback para invitaciones', () => {
+    const result = authCallbackSchema.safeParse({
+      token_hash: 'hash_seguro_12345',
+      type: 'invite',
+    })
+
+    expect(result.success).toBe(true)
+    if (result.success) {
+      expect(result.data.token_hash).toBe('hash_seguro_12345')
+      expect(result.data.type).toBe('invite')
+    }
+  })
+
+  it('rechaza si token_hash está ausente o vacío', () => {
+    const sinToken = authCallbackSchema.safeParse({
+      token_hash: '   ',
+      type: 'invite',
+    })
+    expect(sinToken.success).toBe(false)
+  })
+
+  it('rechaza si el type no pertenece a los tipos de OTP soportados', () => {
+    const tipoInvalido = authCallbackSchema.safeParse({
+      token_hash: 'hash_seguro_12345',
+      type: 'invalido_oauth',
+    })
+    expect(tipoInvalido.success).toBe(false)
   })
 })
