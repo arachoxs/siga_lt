@@ -26,9 +26,18 @@ export const personalService = {
       );
     }
 
-    // 2. Invitar al colaborador vía Supabase Auth Admin
+    // 2. Invitar al colaborador vía Supabase Auth Admin con redirección al callback de activación
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+    if (!siteUrl) {
+      throw new DomainError(
+        "La variable de entorno NEXT_PUBLIC_SITE_URL no está configurada.",
+        "CONFIG_ERROR"
+      );
+    }
+
     const { data: authData, error: errorAuth } =
       await supabase.auth.admin.inviteUserByEmail(input.email, {
+        redirectTo: `${siteUrl}/auth/callback?next=/activar-cuenta`,
         data: {
           nombre: input.nombre,
           apellidos: input.apellidos,
@@ -57,7 +66,7 @@ export const personalService = {
       );
     }
 
-    // 3. Blindaje de seguridad: Asignar el rol inmutable y estado activo en app_metadata
+    // 3. Blindaje de seguridad: Asignar rol, estado activo y flag de primer ingreso en app_metadata
     try {
       const { error: errorAppMeta } = await supabase.auth.admin.updateUserById(
         authData.user.id,
@@ -65,6 +74,7 @@ export const personalService = {
           app_metadata: {
             rol: input.rol,
             activo: true,
+            primer_ingreso: true,
           },
         },
       );
