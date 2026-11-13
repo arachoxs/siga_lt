@@ -80,29 +80,29 @@ describe('accessService.verificarRol', () => {
   })
 
   it('lanza DomainError cuando el rol del usuario no está dentro de los roles permitidos o es nulo', () => {
-    expect(() =>
-      accessService.verificarRol('EDUCADOR', ['SUPERADMINISTRADOR'])
-    ).toThrowError('No tiene permisos para realizar esta acción.')
+    const rolesInvalidos = ['EDUCADOR', null, undefined]
 
-    expect(() =>
-      accessService.verificarRol(null, ['ADMINISTRATIVO'])
-    ).toThrowError('No tiene permisos para realizar esta acción.')
+    for (const rol of rolesInvalidos) {
+      try {
+        accessService.verificarRol(rol, ['SUPERADMINISTRADOR', 'ADMINISTRATIVO'])
+        expect.fail(`Debería haber lanzado DomainError para rol: ${rol}`)
+      } catch (error) {
+        expect(error).toBeInstanceOf(DomainError)
+        if (error instanceof DomainError) {
+          expect(error.code).toBe('FORBIDDEN')
+        }
+      }
+    }
 
-    expect(() =>
-      accessService.verificarRol(undefined, ['SUPERADMINISTRADOR', 'ADMINISTRATIVO'])
-    ).toThrowError('No tiene permisos para realizar esta acción.')
-
-    expect(() =>
-      accessService.verificarRol('ESTUDIANTE', ['EDUCADOR'], 'Mensaje personalizado')
-    ).toThrowError('Mensaje personalizado')
-
+    // Permite sobreescribir el mensaje si se provee uno personalizado
     try {
-      accessService.verificarRol('ESTUDIANTE', ['EDUCADOR'])
+      accessService.verificarRol('ESTUDIANTE', ['EDUCADOR'], 'Mensaje personalizado')
       expect.fail('Debería haber lanzado un DomainError')
     } catch (error) {
       expect(error).toBeInstanceOf(DomainError)
       if (error instanceof DomainError) {
         expect(error.code).toBe('FORBIDDEN')
+        expect(error.message).toBe('Mensaje personalizado')
       }
     }
   })

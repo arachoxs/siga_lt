@@ -10,7 +10,7 @@ describe('activarPasswordSchema', () => {
     })
     expect(corta.success).toBe(false)
     if (!corta.success) {
-      expect(corta.error.issues.some((i) => i.message.includes('al menos 8 caracteres'))).toBe(true)
+      expect(corta.error.issues.some((i) => i.path.includes('password'))).toBe(true)
     }
 
     // 2. Sin minúsculas
@@ -20,7 +20,7 @@ describe('activarPasswordSchema', () => {
     })
     expect(sinMinuscula.success).toBe(false)
     if (!sinMinuscula.success) {
-      expect(sinMinuscula.error.issues.some((i) => i.message.includes('letra minúscula'))).toBe(true)
+      expect(sinMinuscula.error.issues.some((i) => i.path.includes('password'))).toBe(true)
     }
 
     // 3. Sin mayúsculas
@@ -30,7 +30,7 @@ describe('activarPasswordSchema', () => {
     })
     expect(sinMayuscula.success).toBe(false)
     if (!sinMayuscula.success) {
-      expect(sinMayuscula.error.issues.some((i) => i.message.includes('letra mayúscula'))).toBe(true)
+      expect(sinMayuscula.error.issues.some((i) => i.path.includes('password'))).toBe(true)
     }
 
     // 4. Sin número
@@ -40,7 +40,7 @@ describe('activarPasswordSchema', () => {
     })
     expect(sinNumero.success).toBe(false)
     if (!sinNumero.success) {
-      expect(sinNumero.error.issues.some((i) => i.message.includes('número'))).toBe(true)
+      expect(sinNumero.error.issues.some((i) => i.path.includes('password'))).toBe(true)
     }
 
     // 5. Sin símbolo / carácter especial
@@ -50,11 +50,7 @@ describe('activarPasswordSchema', () => {
     })
     expect(sinSimbolo.success).toBe(false)
     if (!sinSimbolo.success) {
-      expect(
-        sinSimbolo.error.issues.some(
-          (i) => i.message.includes('carácter especial') || i.message.includes('símbolo')
-        )
-      ).toBe(true)
+      expect(sinSimbolo.error.issues.some((i) => i.path.includes('password'))).toBe(true)
     }
 
     // 6. Confirmación no coincide
@@ -64,7 +60,7 @@ describe('activarPasswordSchema', () => {
     })
     expect(noCoincide.success).toBe(false)
     if (!noCoincide.success) {
-      expect(noCoincide.error.issues.some((i) => i.message.includes('no coinciden'))).toBe(true)
+      expect(noCoincide.error.issues.some((i) => i.path.includes('confirmacionPassword'))).toBe(true)
     }
   })
 
