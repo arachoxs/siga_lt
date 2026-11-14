@@ -35,9 +35,7 @@ export const accessService = {
 
     // 4. Default Deny para rutas no registradas (no existen en el sistema)
     if (!policy) {
-      return req.pathname !== '/panel'
-        ? { action: 'rewrite', destination: '/_not-found' }
-        : { action: 'allow' }
+      return { action: 'rewrite', destination: '/_not-found' }
     }
 
     // 5. Rutas privadas declaradas: exigir sesión activa
