@@ -39,22 +39,20 @@ describe('ActivarPasswordForm', () => {
     llenarYEnviar('Segura2026!@#')
 
     await waitFor(() => {
-      expect(authActions.activarPasswordAction).toHaveBeenCalled()
+      expect(authActions.activarPasswordAction).toHaveBeenCalledTimes(1)
     })
   })
 
   it('muestra el mensaje de error retornado por la server action si falla el servidor', async () => {
     vi.mocked(authActions.activarPasswordAction).mockResolvedValue({
       success: false,
-      error: 'Error al establecer la contraseña. Por favor intente nuevamente.',
+      error: 'Error simulado del servidor',
     })
 
     render(<ActivarPasswordForm />)
     llenarYEnviar('Segura2026!@#')
 
-    expect(
-      await screen.findByText('Error al establecer la contraseña. Por favor intente nuevamente.')
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Error simulado del servidor')
   })
 
   it('permite alternar la visibilidad de la contraseña con el botón de mostrar/ocultar', () => {
@@ -73,48 +71,44 @@ describe('ActivarPasswordForm', () => {
   it('limpia el mensaje de error del servidor cuando el usuario vuelve a escribir en los campos', async () => {
     vi.mocked(authActions.activarPasswordAction).mockResolvedValue({
       success: false,
-      error: 'Error al establecer la contraseña. Por favor intente nuevamente.',
+      error: 'Error simulado del servidor',
     })
 
     render(<ActivarPasswordForm />)
     llenarYEnviar('Segura2026!@#')
 
-    expect(
-      await screen.findByText('Error al establecer la contraseña. Por favor intente nuevamente.')
-    ).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Error simulado del servidor')
 
     fireEvent.change(screen.getByLabelText(/^nueva contraseña/i), {
       target: { value: 'OtraSegura2026!@#' },
     })
 
-    expect(
-      screen.queryByText('Error al establecer la contraseña. Por favor intente nuevamente.')
-    ).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('muestra error de validación cuando la confirmación no coincide', async () => {
     render(<ActivarPasswordForm />)
     llenarYEnviar('Segura2026!@#', 'Distinta2026!@#')
 
-    expect(await screen.findByText(/las contraseñas no coinciden/i)).toBeInTheDocument()
+    expect(await screen.findByText(/coinciden/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/confirmar contraseña/i)).toBeInvalid()
     expect(authActions.activarPasswordAction).not.toHaveBeenCalled()
   })
 
   it('elimina el error de contraseña en tiempo real tan pronto cumple los requisitos de Zod', async () => {
     render(<ActivarPasswordForm />)
+    const passInput = screen.getByLabelText(/^nueva contraseña/i)
 
     fireEvent.click(screen.getByRole('button', { name: /activar cuenta/i }))
-    expect(
-      await screen.findByText(/la contraseña debe tener al menos 8 caracteres/i)
-    ).toBeInTheDocument()
+    await waitFor(() => expect(passInput).toBeInvalid())
+    expect(screen.getAllByRole('alert')[0]).toHaveTextContent(/8 caracteres/i)
 
-    fireEvent.change(screen.getByLabelText(/^nueva contraseña/i), {
-      target: { value: 'ContrasenaSegura2026@' },
-    })
+    fireEvent.change(passInput, { target: { value: 'ContrasenaSegura2026@' } })
 
+    expect(passInput).not.toBeInvalid()
     expect(
-      screen.queryByText(/la contraseña debe tener al menos 8 caracteres/i)
-    ).not.toBeInTheDocument()
+      screen.queryAllByRole('alert').some((el) => /8 caracteres/i.test(el.textContent ?? ''))
+    ).toBe(false)
   })
 
   it('muestra y limpia el error de coincidencia de contraseñas en tiempo real', () => {
@@ -126,10 +120,12 @@ describe('ActivarPasswordForm', () => {
     fireEvent.change(confirmInput, { target: { value: 'Distinta2026!@#' } })
     fireEvent.blur(confirmInput)
 
-    expect(screen.getByText(/las contraseñas no coinciden/i)).toBeInTheDocument()
+    expect(confirmInput).toBeInvalid()
+    expect(screen.getByText(/coinciden/i)).toBeInTheDocument()
 
     fireEvent.change(confirmInput, { target: { value: 'Segura2026!@#' } })
 
-    expect(screen.queryByText(/las contraseñas no coinciden/i)).not.toBeInTheDocument()
+    expect(confirmInput).not.toBeInvalid()
+    expect(screen.queryByText(/coinciden/i)).not.toBeInTheDocument()
   })
 })

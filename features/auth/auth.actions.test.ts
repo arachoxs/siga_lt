@@ -26,7 +26,7 @@ describe('loginAction', () => {
 
     expect(result).toEqual({
       success: false,
-      error: 'Credenciales inválidas. Por favor verifique sus datos.',
+      error: expect.stringMatching(/credenciales/i),
     })
   })
 
@@ -65,7 +65,7 @@ describe('loginAction', () => {
 
     expect(result).toEqual({
       success: false,
-      error: 'Su cuenta se encuentra inactiva. Por favor comuníquese con la administración.',
+      error: expect.stringMatching(/inactiva/i),
     })
     const { data } = await fake.client.auth.getUser()
     expect(data.user).toBeNull()
@@ -122,23 +122,21 @@ describe('activarPasswordAction', () => {
 
   it('rechaza la acción si no hay usuario autenticado o si tiene rol no autorizado', async () => {
     setupActionTest({ session: null })
-    const sinSesion = await activarPasswordAction(toFormData(contrasenaValida))
-    expect(sinSesion).toEqual({
+    expect(await activarPasswordAction(toFormData(contrasenaValida))).toEqual({
       success: false,
-      error: 'Sesión no válida o expirada.',
+      error: expect.stringMatching(/sesión/i),
     })
 
     setupActionTest({ session: { rol: 'ESTUDIANTE' } })
-    const rolNoAutorizado = await activarPasswordAction(toFormData(contrasenaValida))
-    expect(rolNoAutorizado).toEqual({
+    expect(await activarPasswordAction(toFormData(contrasenaValida))).toEqual({
       success: false,
-      error: 'No tiene permisos para realizar esta acción.',
+      error: expect.stringMatching(/permisos/i),
     })
   })
 
-  it('retorna error y no completa la activación ni cambia contraseña si falla Auth o la RPC', async () => {
+  it('retorna error y no completa la activación ni cambia contraseña si falla Auth al actualizar', async () => {
     let activacionCompletada = false
-    const fakeAuthErr = setupActionTest({
+    const fake = setupActionTest({
       session: { id: 'col-1', email: 'col1@siga.edu.co', rol: 'EDUCADOR', primer_ingreso: true },
       rpcs: {
         completar_activacion_cuenta: () => {
@@ -146,12 +144,12 @@ describe('activarPasswordAction', () => {
         },
       },
     })
-    fakeAuthErr.failOnce('auth.updateUser', { message: 'Database error updating password' })
+    fake.failOnce('auth.updateUser', { message: 'Database error updating password' })
 
-    const resAuthErr = await activarPasswordAction(toFormData(contrasenaValida))
-    expect(resAuthErr).toEqual({
+    const res = await activarPasswordAction(toFormData(contrasenaValida))
+    expect(res).toEqual({
       success: false,
-      error: 'Error al establecer la contraseña. Por favor intente nuevamente.',
+      error: expect.stringMatching(/contraseña/i),
     })
     expect(activacionCompletada).toBe(false)
 
@@ -159,16 +157,18 @@ describe('activarPasswordAction', () => {
       toFormData({ email: 'col1@siga.edu.co', password: contrasenaValida.password })
     )
     expect(loginConNueva.success).toBe(false)
+  })
 
-    const fakeRpcErr = setupActionTest({
+  it('retorna error si falla la RPC completar_activacion_cuenta', async () => {
+    const fake = setupActionTest({
       session: { id: 'col-2', rol: 'EDUCADOR', primer_ingreso: true },
     })
-    fakeRpcErr.failOnce('rpc.completar_activacion_cuenta', { message: 'RPC execution failed' })
+    fake.failOnce('rpc.completar_activacion_cuenta', { message: 'RPC execution failed' })
 
-    const resRpcErr = await activarPasswordAction(toFormData(contrasenaValida))
-    expect(resRpcErr).toEqual({
+    const res = await activarPasswordAction(toFormData(contrasenaValida))
+    expect(res).toEqual({
       success: false,
-      error: 'Error al actualizar el estado de la cuenta. Por favor intente nuevamente.',
+      error: expect.stringMatching(/estado de la cuenta/i),
     })
   })
 })

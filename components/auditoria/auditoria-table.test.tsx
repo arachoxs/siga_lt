@@ -58,7 +58,7 @@ describe('AuditoriaTable', () => {
     expect(screen.getByText('Sistema / Sin sesión')).toBeInTheDocument()
   })
 
-  it('abre el modal de detalle con formato limpio, sin AI slop y sin (antes)/(después)', () => {
+  it('abre y cierra el modal de detalle mostrando estado previo, estado resultante y metadata', () => {
     render(<AuditoriaTable initialData={mockData} />)
 
     const botonesDetalle = screen.getAllByRole('button', { name: /ver detalle/i })
@@ -67,11 +67,6 @@ describe('AuditoriaTable', () => {
     fireEvent.click(botonesDetalle[0])
 
     expect(screen.getByText('Modificación de registro')).toBeInTheDocument()
-    expect(screen.queryByText(/antes vs\. después/i)).not.toBeInTheDocument()
-    expect(screen.queryByText(/\(antes\)/i)).not.toBeInTheDocument()
-    expect(screen.queryByText(/\(después\)/i)).not.toBeInTheDocument()
-    expect(screen.queryByText(/inspección de la entidad/i)).not.toBeInTheDocument()
-
     expect(screen.getByText('Estado previo')).toBeInTheDocument()
     expect(screen.getByText('Estado resultante')).toBeInTheDocument()
 

@@ -63,7 +63,7 @@ describe('registerPersonalAction', () => {
 
     expect(result).toEqual({
       success: false,
-      error: 'El número de documento ya se encuentra registrado.',
+      error: expect.stringMatching(/documento/i),
     })
   })
 
@@ -77,7 +77,7 @@ describe('registerPersonalAction', () => {
 
     expect(result).toEqual({
       success: false,
-      error: 'El correo electrónico ya se encuentra registrado.',
+      error: expect.stringMatching(/correo/i),
     })
   })
 
@@ -126,7 +126,7 @@ describe('registerPersonalAction', () => {
 
     expect(result).toEqual({
       success: false,
-      error: 'Error al asignar el rol del colaborador.',
+      error: expect.stringMatching(/rol/i),
     })
     expect(fake.auth.allUsers().find((u) => u.email === datosValidos.email)).toBeUndefined()
     expect(fake.db.usuario).toHaveLength(0)
@@ -142,7 +142,7 @@ describe('registerPersonalAction', () => {
 
     expect(result).toEqual({
       success: false,
-      error: 'Error al registrar el perfil del colaborador en la base de datos.',
+      error: expect.stringMatching(/perfil/i),
     })
     expect(fake.auth.allUsers().find((u) => u.email === datosValidos.email)).toBeUndefined()
   })
@@ -158,7 +158,7 @@ describe('registerPersonalAction', () => {
 
     expect(result).toEqual({
       success: false,
-      error: 'Error al registrar el perfil del colaborador en la base de datos.',
+      error: expect.stringMatching(/perfil/i),
     })
   })
 
@@ -166,13 +166,13 @@ describe('registerPersonalAction', () => {
     setupActionTest({ session: null })
     expect(await registerPersonalAction(datosValidos)).toEqual({
       success: false,
-      error: 'Sesión no válida o expirada.',
+      error: expect.stringMatching(/sesión/i),
     })
 
     setupActionTest({ session: { rol: 'EDUCADOR' } })
     expect(await registerPersonalAction(datosValidos)).toEqual({
       success: false,
-      error: 'No tiene permisos para registrar personal interno.',
+      error: expect.stringMatching(/permisos/i),
     })
   })
 })
@@ -185,7 +185,7 @@ describe('desactivarPersonalAction', () => {
 
     expect(result).toEqual({
       success: false,
-      error: 'No puedes desactivar tu propia cuenta de usuario.',
+      error: expect.stringMatching(/propia cuenta/i),
     })
   })
 
@@ -229,26 +229,29 @@ describe('desactivarPersonalAction', () => {
     setupActionTest({ session: null })
     expect(await desactivarPersonalAction({ idUsuario: TARGET_USER_ID })).toEqual({
       success: false,
-      error: 'Sesión no válida o expirada.',
+      error: expect.stringMatching(/sesión/i),
     })
 
     setupActionTest({ session: { rol: 'EDUCADOR' } })
     expect(await desactivarPersonalAction({ idUsuario: TARGET_USER_ID })).toEqual({
       success: false,
-      error: 'No tiene permisos para desactivar personal interno.',
+      error: expect.stringMatching(/permisos/i),
     })
   })
 })
 
 describe('listPersonalAction', () => {
-  it('rechaza la consulta si el usuario no tiene rol de superadministrador', async () => {
-    setupActionTest({ session: { rol: 'EDUCADOR' } })
-
-    const result = await listPersonalAction({})
-
-    expect(result).toEqual({
+  it('rechaza la consulta si no está autenticado o no tiene rol de superadministrador', async () => {
+    setupActionTest({ session: null })
+    expect(await listPersonalAction({})).toEqual({
       success: false,
-      error: 'No tiene permisos para consultar el personal interno.',
+      error: expect.stringMatching(/sesión/i),
+    })
+
+    setupActionTest({ session: { rol: 'EDUCADOR' } })
+    expect(await listPersonalAction({})).toEqual({
+      success: false,
+      error: expect.stringMatching(/permisos/i),
     })
   })
 

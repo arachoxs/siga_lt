@@ -62,18 +62,17 @@ describe('accessService.verificarRol', () => {
   it.each(['EDUCADOR', null, undefined])(
     'lanza DomainError FORBIDDEN cuando el rol (%s) no está permitido',
     (rol) => {
-      expect(() =>
-        accessService.verificarRol(rol, ['SUPERADMINISTRADOR', 'ADMINISTRATIVO'])
-      ).toThrow(expect.objectContaining({ name: DomainError.name, code: 'FORBIDDEN' }))
+      const fn = () => accessService.verificarRol(rol, ['SUPERADMINISTRADOR', 'ADMINISTRATIVO'])
+      expect(fn).toThrow(DomainError)
+      expect(fn).toThrow(expect.objectContaining({ code: 'FORBIDDEN' }))
     }
   )
 
   it('permite sobreescribir el mensaje de error cuando se provee uno personalizado', () => {
-    expect(() =>
-      accessService.verificarRol('ESTUDIANTE', ['EDUCADOR'], 'Mensaje personalizado')
-    ).toThrow(
+    const fn = () => accessService.verificarRol('ESTUDIANTE', ['EDUCADOR'], 'Mensaje personalizado')
+    expect(fn).toThrow(DomainError)
+    expect(fn).toThrow(
       expect.objectContaining({
-        name: DomainError.name,
         code: 'FORBIDDEN',
         message: 'Mensaje personalizado',
       })

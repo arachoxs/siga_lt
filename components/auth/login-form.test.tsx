@@ -21,15 +21,22 @@ describe('LoginForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /iniciar sesión/i }))
 
-    expect(await screen.findByText(/el correo electrónico es requerido/i)).toBeInTheDocument()
-    expect(screen.getByText(/la contraseña es requerida/i)).toBeInTheDocument()
+    const emailInput = screen.getByLabelText(/correo/i)
+    const passwordInput = screen.getByLabelText(/contraseña/i)
+
+    await waitFor(() => {
+      expect(emailInput).toBeInvalid()
+      expect(passwordInput).toBeInvalid()
+    })
+    expect(emailInput).toHaveAccessibleDescription(/correo/i)
+    expect(passwordInput).toHaveAccessibleDescription(/contraseña/i)
     expect(authActions.loginAction).not.toHaveBeenCalled()
   })
 
   it('muestra mensaje de error global cuando el servidor rechaza las credenciales', async () => {
     vi.mocked(authActions.loginAction).mockResolvedValue({
       success: false,
-      error: 'Credenciales inválidas. Por favor verifique sus datos.',
+      error: 'Error simulado del servidor',
     })
 
     render(<LoginForm />)
@@ -38,12 +45,7 @@ describe('LoginForm', () => {
     fireEvent.change(screen.getByLabelText(/contraseña/i), { target: { value: 'wrongpassword' } })
     fireEvent.click(screen.getByRole('button', { name: /iniciar sesión/i }))
 
-    await waitFor(() => {
-      expect(
-        screen.getByText('Credenciales inválidas. Por favor verifique sus datos.')
-      ).toBeInTheDocument()
-    })
-
-    expect(authActions.loginAction).toHaveBeenCalled()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Error simulado del servidor')
+    expect(authActions.loginAction).toHaveBeenCalledTimes(1)
   })
 })

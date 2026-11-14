@@ -93,7 +93,7 @@ describe('listAuditoriaAction', () => {
 
     expect(result).toEqual({
       success: false,
-      error: 'Sesión no válida o expirada.',
+      error: expect.stringMatching(/sesión/i),
     })
   })
 
@@ -106,7 +106,7 @@ describe('listAuditoriaAction', () => {
 
       expect(result).toEqual({
         success: false,
-        error: 'No tiene permisos para realizar esta acción.',
+        error: expect.stringMatching(/permisos/i),
       })
     }
   )

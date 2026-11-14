@@ -37,12 +37,9 @@ describe('authService.verifyOtp', () => {
       authUsers: [{ id: 'usr-1', otpToken: 'hash_valido' }],
     })
 
-    await expect(
-      authService.verifyOtp(fake.client, { token_hash: 'hash_expirado', type: 'invite' })
-    ).rejects.toMatchObject({
-      name: DomainError.name,
-      code: 'INVALID_TOKEN',
-    })
+    const rechazo = authService.verifyOtp(fake.client, { token_hash: 'hash_expirado', type: 'invite' })
+    await expect(rechazo).rejects.toThrow(DomainError)
+    await expect(rechazo).rejects.toMatchObject({ code: 'INVALID_TOKEN' })
 
     const { data } = await fake.client.auth.getUser()
     expect(data.user).toBeNull()
@@ -53,19 +50,13 @@ describe('authService.verifyOtp', () => {
       authUsers: [{ id: 'usr-1', otpToken: '' }],
     })
 
-    await expect(
-      authService.verifyOtp(fake.client, { token_hash: '', type: 'invite' })
-    ).rejects.toMatchObject({
-      name: DomainError.name,
-      code: 'INVALID_TOKEN',
-    })
+    const vacio = authService.verifyOtp(fake.client, { token_hash: '', type: 'invite' })
+    await expect(vacio).rejects.toThrow(DomainError)
+    await expect(vacio).rejects.toMatchObject({ code: 'INVALID_TOKEN' })
 
-    await expect(
-      authService.verifyOtp(fake.client, { token_hash: '   ', type: 'invite' })
-    ).rejects.toMatchObject({
-      name: DomainError.name,
-      code: 'INVALID_TOKEN',
-    })
+    const espacios = authService.verifyOtp(fake.client, { token_hash: '   ', type: 'invite' })
+    await expect(espacios).rejects.toThrow(DomainError)
+    await expect(espacios).rejects.toMatchObject({ code: 'INVALID_TOKEN' })
 
     const { data } = await fake.client.auth.getUser()
     expect(data.user).toBeNull()
@@ -83,12 +74,9 @@ describe('authService.verifyOtp', () => {
       ],
     })
 
-    await expect(
-      authService.verifyOtp(fake.client, { token_hash: 'hash_inactivo', type: 'invite' })
-    ).rejects.toMatchObject({
-      name: DomainError.name,
-      code: 'ACCOUNT_INACTIVE',
-    })
+    const rechazo = authService.verifyOtp(fake.client, { token_hash: 'hash_inactivo', type: 'invite' })
+    await expect(rechazo).rejects.toThrow(DomainError)
+    await expect(rechazo).rejects.toMatchObject({ code: 'ACCOUNT_INACTIVE' })
 
     const { data } = await fake.client.auth.getUser()
     expect(data.user).toBeNull()
