@@ -53,13 +53,13 @@ export const accessService = {
 
     // 5. Bloquear acceso directo a destinos internos de reescritura (/panel-admin/*, etc.)
     if (INTERNAL_REWRITE_TARGETS.has(req.pathname)) {
-      return { action: 'redirect', destination: '/panel' }
+      return { action: 'rewrite', destination: '/_not-found' }
     }
 
     // 6. Default Deny para usuarios autenticados en rutas no registradas
     if (!policy) {
       return req.pathname !== '/panel'
-        ? { action: 'redirect', destination: '/panel' }
+        ? { action: 'rewrite', destination: '/_not-found' }
         : { action: 'allow' }
     }
 

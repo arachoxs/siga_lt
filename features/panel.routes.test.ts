@@ -70,6 +70,6 @@ describe('panel.routes', () => {
       { isAuthenticated: true, role: 'EDUCADOR' },
       '/panel/ruta-inexistente'
     )
-    expect(auth).toEqual({ action: 'redirect', destination: '/panel' })
+    expect(auth).toEqual({ action: 'rewrite', destination: '/_not-found' })
   })
 })

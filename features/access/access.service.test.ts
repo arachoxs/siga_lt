@@ -31,14 +31,14 @@ describe('accessService.evaluateRequest - Onboarding transversal', () => {
 })
 
 describe('accessService.evaluateRequest - Default Deny y destinos internos', () => {
-  it('redirige a /panel cuando un usuario autenticado accede a una ruta no registrada', () => {
+  it('retorna not-found cuando un usuario autenticado accede a una ruta no registrada', () => {
     expect(
       accessService.evaluateRequest({
         pathname: '/ruta-inexistente',
         isAuthenticated: true,
         role: 'EDUCADOR',
       })
-    ).toEqual({ action: 'redirect', destination: '/panel' })
+    ).toEqual({ action: 'rewrite', destination: '/_not-found' })
   })
 
   it('redirige a /login cuando un usuario no autenticado intenta acceder a un destino interno', () => {
@@ -63,7 +63,7 @@ describe('accessService.evaluateRequest - Default Deny y destinos internos', () 
   })
 
   it.each(['SUPERADMINISTRADOR', 'ADMINISTRATIVO', 'EDUCADOR', 'ESTUDIANTE', null])(
-    'redirige a /panel cuando un usuario autenticado (rol %s) navega directamente a un destino interno',
+    'retorna not-found cuando un usuario autenticado (rol %s) navega directamente a un destino interno',
     (role) => {
       expect(
         accessService.evaluateRequest({
@@ -71,7 +71,7 @@ describe('accessService.evaluateRequest - Default Deny y destinos internos', () 
           isAuthenticated: true,
           role,
         })
-      ).toEqual({ action: 'redirect', destination: '/panel' })
+      ).toEqual({ action: 'rewrite', destination: '/_not-found' })
 
       expect(
         accessService.evaluateRequest({
@@ -79,7 +79,7 @@ describe('accessService.evaluateRequest - Default Deny y destinos internos', () 
           isAuthenticated: true,
           role,
         })
-      ).toEqual({ action: 'redirect', destination: '/panel' })
+      ).toEqual({ action: 'rewrite', destination: '/_not-found' })
     }
   )
 })

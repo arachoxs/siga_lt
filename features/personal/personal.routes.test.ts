@@ -46,7 +46,7 @@ describe('personal.routes', () => {
   })
 
   it.each(['SUPERADMINISTRADOR', 'ADMINISTRATIVO', 'EDUCADOR', 'ESTUDIANTE', null])(
-    'rechaza la navegación directa a /panel-admin/personal hacia /panel para rol %s',
+    'rechaza la navegación directa a /panel-admin/personal con not-found para rol %s',
     (role) => {
       expect(
         accessService.evaluateRequest({
@@ -54,7 +54,7 @@ describe('personal.routes', () => {
           isAuthenticated: true,
           role,
         })
-      ).toEqual({ action: 'redirect', destination: '/panel' })
+      ).toEqual({ action: 'rewrite', destination: '/_not-found' })
     }
   )
 })
