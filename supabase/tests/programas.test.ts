@@ -1,24 +1,14 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import type { PGlite } from '@electric-sql/pglite'
+import { describe, it, expect } from 'vitest'
 import {
-  createMigratedTestDb,
-  withRollback,
+  setupTestDb,
   expectSqlError,
 } from './pglite-harness'
 
 describe('Esquema SQL: Programas Académicos (PGlite)', () => {
-  let pg: PGlite
-
-  beforeAll(async () => {
-    pg = await createMigratedTestDb()
-  })
-
-  afterAll(async () => {
-    await pg?.close()
-  })
+  const { withTx } = setupTestDb()
 
   it('valida restricciones de edad (1 a 120 y min <= max) en programa_academico', async () => {
-    await withRollback(pg, async (tx) => {
+    await withTx(async (tx) => {
       // 1. Inserción válida con rango completo y requisitos adicionales
       await expect(
         tx.query(
@@ -65,7 +55,7 @@ describe('Esquema SQL: Programas Académicos (PGlite)', () => {
   })
 
   it('garantiza unicidad del nombre de programa_academico insensible a mayúsculas, tildes y espacios redundantes', async () => {
-    await withRollback(pg, async (tx) => {
+    await withTx(async (tx) => {
       await tx.query(
         `INSERT INTO public.programa_academico (nombre, descripcion)
          VALUES ('Iniciación a la Música', 'Fundamentos musicales')`

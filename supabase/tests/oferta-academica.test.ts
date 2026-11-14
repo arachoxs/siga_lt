@@ -1,31 +1,18 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import type { PGlite } from '@electric-sql/pglite'
+import { describe, it, expect } from 'vitest'
 import {
-  createMigratedTestDb,
-  withRollback,
+  setupTestDb,
+  TEST_USERS,
   seedAuthAndProfile,
   authenticateAs,
   expectSqlError,
 } from './pglite-harness'
 
-const EDUCADOR_1 = '11111111-1111-4111-8111-111111111111'
-const EDUCADOR_2 = '22222222-2222-4222-8222-222222222222'
-const ESTUDIANTE_1 = '33333333-3333-4333-8333-333333333333'
-const ESTUDIANTE_2 = '44444444-4444-4444-8444-444444444444'
-
 describe('Esquema SQL: Oferta Académica, Matrículas y Evaluaciones (PGlite)', () => {
-  let pg: PGlite
-
-  beforeAll(async () => {
-    pg = await createMigratedTestDb()
-  })
-
-  afterAll(async () => {
-    await pg?.close()
-  })
+  const { withTx } = setupTestDb()
+  const { EDUCADOR_1, EDUCADOR_2, ESTUDIANTE_1, ESTUDIANTE_2 } = TEST_USERS
 
   it('valida cupo/fechas en grupo, matrícula única, PK compuesta en asistencia y rango 1..4 en nota', async () => {
-    await withRollback(pg, async (tx) => {
+    await withTx(async (tx) => {
       await seedAuthAndProfile(tx, {
         id: ESTUDIANTE_1,
         email: 'est1@siga.edu.co',
@@ -111,7 +98,7 @@ describe('Esquema SQL: Oferta Académica, Matrículas y Evaluaciones (PGlite)', 
   })
 
   it('restringe a un EDUCADOR a gestionar clases y notas únicamente en sus grupos asignados', async () => {
-    await withRollback(pg, async (tx) => {
+    await withTx(async (tx) => {
       await seedAuthAndProfile(tx, {
         id: EDUCADOR_1,
         email: 'edu1@siga.edu.co',
@@ -203,7 +190,7 @@ describe('Esquema SQL: Oferta Académica, Matrículas y Evaluaciones (PGlite)', 
   })
 
   it('permite auto-deserción del ESTUDIANTE pero bloquea alterar id_grupo o su documento de identidad', async () => {
-    await withRollback(pg, async (tx) => {
+    await withTx(async (tx) => {
       await seedAuthAndProfile(tx, {
         id: ESTUDIANTE_1,
         email: 'est1@siga.edu.co',

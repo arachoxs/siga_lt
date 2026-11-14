@@ -1,29 +1,18 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import type { PGlite } from '@electric-sql/pglite'
+import { describe, it, expect } from 'vitest'
 import {
-  createMigratedTestDb,
-  withRollback,
+  setupTestDb,
+  TEST_USERS,
   seedAuthAndProfile,
   authenticateAs,
   expectSqlError,
 } from './pglite-harness'
 
-const ADMIN_1 = '55555555-5555-4555-8555-555555555555'
-const SUPERADMIN_1 = '66666666-6666-4666-8666-666666666666'
-
 describe('Esquema SQL: Registro de Auditoría y Trazabilidad (PGlite)', () => {
-  let pg: PGlite
-
-  beforeAll(async () => {
-    pg = await createMigratedTestDb()
-  })
-
-  afterAll(async () => {
-    await pg?.close()
-  })
+  const { withTx } = setupTestDb()
+  const { ADMIN_1, SUPERADMIN_1 } = TEST_USERS
 
   it('registra auditoría automática e impide UPDATE o DELETE sobre registro_auditoria', async () => {
-    await withRollback(pg, async (tx) => {
+    await withTx(async (tx) => {
       const {
         rows: [prog],
       } = await tx.query<{ id_programa: number }>(
@@ -64,7 +53,7 @@ describe('Esquema SQL: Registro de Auditoría y Trazabilidad (PGlite)', () => {
   })
 
   it('restringe la lectura de registro_auditoria exclusivamente a SUPERADMINISTRADOR', async () => {
-    await withRollback(pg, async (tx) => {
+    await withTx(async (tx) => {
       await seedAuthAndProfile(tx, {
         id: ADMIN_1,
         email: 'admin@siga.edu.co',

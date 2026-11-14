@@ -1,27 +1,17 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import type { PGlite } from '@electric-sql/pglite'
+import { describe, it, expect } from 'vitest'
 import {
-  createMigratedTestDb,
-  withRollback,
+  setupTestDb,
+  TEST_USERS,
   seedAuthAndProfile,
   expectSqlError,
 } from './pglite-harness'
 
-const ESTUDIANTE_1 = '33333333-3333-4333-8333-333333333333'
-
 describe('Esquema SQL: Usuarios y Direcciones (PGlite)', () => {
-  let pg: PGlite
-
-  beforeAll(async () => {
-    pg = await createMigratedTestDb()
-  })
-
-  afterAll(async () => {
-    await pg?.close()
-  })
+  const { withTx } = setupTestDb()
+  const { ESTUDIANTE_1 } = TEST_USERS
 
   it('exige vínculo 1:1 con auth.users y valida chk_usuario_origen para Colombia vs extranjero', async () => {
-    await withRollback(pg, async (tx) => {
+    await withTx(async (tx) => {
       await expectSqlError(
         tx,
         `INSERT INTO public.usuario (
@@ -63,7 +53,7 @@ describe('Esquema SQL: Usuarios y Direcciones (PGlite)', () => {
   })
 
   it('elimina la columna nombre_de_usuario de usuario y vista_personal permitiendo perfiles sin este campo', async () => {
-    await withRollback(pg, async (tx) => {
+    await withTx(async (tx) => {
       const { rows: colUsuario } = await tx.query<{ column_name: string }>(
         `SELECT column_name FROM information_schema.columns 
          WHERE table_schema = 'public' AND table_name = 'usuario' AND column_name = 'nombre_de_usuario'`
@@ -79,7 +69,7 @@ describe('Esquema SQL: Usuarios y Direcciones (PGlite)', () => {
   })
 
   it('garantiza relación 1:0..1 en direccion y código de indicador único por programa', async () => {
-    await withRollback(pg, async (tx) => {
+    await withTx(async (tx) => {
       await seedAuthAndProfile(tx, {
         id: ESTUDIANTE_1,
         email: 'est1@siga.edu.co',

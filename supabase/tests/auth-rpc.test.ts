@@ -1,27 +1,17 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import type { PGlite } from '@electric-sql/pglite'
+import { describe, it, expect } from 'vitest'
 import {
-  createMigratedTestDb,
-  withRollback,
+  setupTestDb,
+  TEST_USERS,
   seedAuthAndProfile,
   authenticateAs,
 } from './pglite-harness'
 
-const EDUCADOR_1 = '11111111-1111-4111-8111-111111111111'
-
 describe('Esquema SQL: Funciones RPC de Autenticación (PGlite)', () => {
-  let pg: PGlite
-
-  beforeAll(async () => {
-    pg = await createMigratedTestDb()
-  })
-
-  afterAll(async () => {
-    await pg?.close()
-  })
+  const { withTx } = setupTestDb()
+  const { EDUCADOR_1 } = TEST_USERS
 
   it('RPC completar_activacion_cuenta apaga primer_ingreso solo para el usuario autenticado', async () => {
-    await withRollback(pg, async (tx) => {
+    await withTx(async (tx) => {
       await seedAuthAndProfile(tx, {
         id: EDUCADOR_1,
         email: 'edu@siga.edu.co',

@@ -1,28 +1,12 @@
-import { describe, it, expect, beforeAll, afterAll } from 'vitest'
-import type { PGlite } from '@electric-sql/pglite'
-import {
-  createMigratedTestDb,
-  withRollback,
-  seedAuthAndProfile,
-} from './pglite-harness'
-
-const EDUCADOR_1 = '11111111-1111-4111-8111-111111111111'
-const ESTUDIANTE_1 = '33333333-3333-4333-8333-333333333333'
-const ADMIN_1 = '55555555-5555-4555-8555-555555555555'
+import { describe, it, expect } from 'vitest'
+import { setupTestDb, TEST_USERS, seedAuthAndProfile } from './pglite-harness'
 
 describe('Esquema SQL: Vista Consolidada de Personal (PGlite)', () => {
-  let pg: PGlite
-
-  beforeAll(async () => {
-    pg = await createMigratedTestDb()
-  })
-
-  afterAll(async () => {
-    await pg?.close()
-  })
+  const { withTx } = setupTestDb()
+  const { ADMIN_1, EDUCADOR_1, ESTUDIANTE_1 } = TEST_USERS
 
   it('vista_personal proyecta solo ADMINISTRATIVO y EDUCADOR leyendo activo desde auth.users', async () => {
-    await withRollback(pg, async (tx) => {
+    await withTx(async (tx) => {
       await seedAuthAndProfile(tx, {
         id: ADMIN_1,
         email: 'admin@siga.edu.co',
@@ -59,7 +43,7 @@ describe('Esquema SQL: Vista Consolidada de Personal (PGlite)', () => {
   })
 
   it('blinda vista_personal con security_invoker y restringe SELECT exclusivamente a service_role', async () => {
-    await withRollback(pg, async (tx) => {
+    await withTx(async (tx) => {
       const { rows: opts } = await tx.query<{ reloptions: string[] | null }>(
         `SELECT c.reloptions
          FROM pg_class c

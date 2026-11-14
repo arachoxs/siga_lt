@@ -1,6 +1,7 @@
+import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
-import { expect } from 'vitest'
+import { expect, beforeAll } from 'vitest'
 import { PGlite, type Transaction } from '@electric-sql/pglite'
 import { pgcrypto } from '@electric-sql/pglite/contrib/pgcrypto'
 import type { RolUsuario } from '@/features/access/access.schemas'
@@ -85,52 +86,175 @@ const SUPABASE_AUTH_BOOTSTRAP_SQL = `
   GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA auth TO anon, authenticated, service_role;
 `
 
-export async function createMigratedTestDb(): Promise<PGlite> {
-  const pg = await PGlite.create({
-    extensions: { pgcrypto },
-  })
+export const TEST_USERS = Object.freeze({
+  EDUCADOR_1: '11111111-1111-4111-8111-111111111111',
+  EDUCADOR_2: '22222222-2222-4222-8222-222222222222',
+  ESTUDIANTE_1: '33333333-3333-4333-8333-333333333333',
+  ESTUDIANTE_2: '44444444-4444-4444-8444-444444444444',
+  ADMIN_1: '55555555-5555-4555-8555-555555555555',
+  SUPERADMIN_1: '66666666-6666-4666-8666-666666666666',
+} as const)
 
-  await pg.exec(SUPABASE_AUTH_BOOTSTRAP_SQL)
+export type TestUsers = typeof TEST_USERS
 
-  const migrationsDir = path.resolve(process.cwd(), 'supabase/migrations')
+export interface SeedAuthAndProfileParams {
+  id: string
+  email: string
+  username?: string
+  documento: string
+  rol: RolUsuario
+  activo?: boolean
+  primer_ingreso?: boolean
+}
+
+export interface AuthenticateAsParams {
+  id: string
+  rol: RolUsuario
+  activo?: boolean
+}
+
+interface MigrationBundle {
+  schemaHash: string
+  sqlFiles: readonly string[]
+}
+
+interface SharedDbCache {
+  schemaHash: string
+  promise: Promise<PGlite>
+}
+
+export interface TestDbHandle {
+  getDb: () => PGlite
+  withTx: <T = void>(fn: (tx: Transaction) => Promise<T>) => Promise<T>
+}
+
+const SHARED_DB_SYMBOL = Symbol.for('siga.test.pglite.shared')
+
+type GlobalWithSharedDb = typeof globalThis & {
+  [SHARED_DB_SYMBOL]?: SharedDbCache
+}
+
+function readMigrationBundle(): MigrationBundle {
+  const migrationsDir = path.resolve(import.meta.dirname, '../migrations')
   const files = fs
     .readdirSync(migrationsDir)
     .filter((file) => file.endsWith('.sql'))
     .sort()
 
-  for (const file of files) {
+  const hasher = crypto.createHash('sha256').update(SUPABASE_AUTH_BOOTSTRAP_SQL)
+  const sqlFiles = files.map((file) => {
     const sql = fs.readFileSync(path.join(migrationsDir, file), 'utf8')
-    await pg.exec(sql)
-  }
+    hasher.update(file).update(sql)
+    return sql
+  })
 
-  return pg
+  return {
+    schemaHash: hasher.digest('hex'),
+    sqlFiles,
+  }
 }
 
-export async function withRollback(
+export async function createMigratedTestDb(
+  sqlFiles: readonly string[] = readMigrationBundle().sqlFiles
+): Promise<PGlite> {
+  const pg = await PGlite.create({
+    extensions: { pgcrypto },
+  })
+
+  try {
+    await pg.exec(SUPABASE_AUTH_BOOTSTRAP_SQL)
+    for (const sql of sqlFiles) {
+      await pg.exec(sql)
+    }
+    return pg
+  } catch (error) {
+    await pg.close().catch(() => undefined)
+    throw error
+  }
+}
+
+export async function withRollback<T = void>(
   pg: PGlite,
-  fn: (tx: Transaction) => Promise<void>
-): Promise<void> {
-  await pg.transaction(async (tx) => {
+  fn: (tx: Transaction) => Promise<T>
+): Promise<T> {
+  return await pg.transaction(async (tx) => {
     try {
-      await fn(tx)
+      return await fn(tx)
     } finally {
-      await tx.rollback()
+      if (!tx.closed) {
+        await tx.rollback()
+      }
     }
   })
 }
 
+export async function getSharedTestDb(): Promise<PGlite> {
+  const g = globalThis as GlobalWithSharedDb
+  const { schemaHash, sqlFiles } = readMigrationBundle()
+  const cached = g[SHARED_DB_SYMBOL]
+
+  if (cached && cached.schemaHash === schemaHash) {
+    return await cached.promise
+  }
+
+  if (cached) {
+    g[SHARED_DB_SYMBOL] = undefined
+    const stalePg = await cached.promise.catch(() => null)
+    await stalePg?.close().catch(() => undefined)
+  }
+
+  const promise = createMigratedTestDb(sqlFiles).catch((error) => {
+    if (g[SHARED_DB_SYMBOL]?.promise === promise) {
+      g[SHARED_DB_SYMBOL] = undefined
+    }
+    throw error
+  })
+
+  g[SHARED_DB_SYMBOL] = { schemaHash, promise }
+  return await promise
+}
+
+export async function closeSharedTestDb(): Promise<void> {
+  const g = globalThis as GlobalWithSharedDb
+  const cached = g[SHARED_DB_SYMBOL]
+  if (!cached) return
+
+  g[SHARED_DB_SYMBOL] = undefined
+  const pg = await cached.promise.catch(() => null)
+  await pg?.close().catch(() => undefined)
+}
+
+process.once('beforeExit', () => {
+  void closeSharedTestDb()
+})
+
+export function setupTestDb(): TestDbHandle {
+  let pg: PGlite | undefined
+
+  const ensureDb = (): PGlite => {
+    if (!pg) {
+      throw new Error(
+        'setupTestDb(): PGlite no inicializado. Invoca withTx() o getDb() dentro de it() o beforeEach(), nunca en el cuerpo síncrono de describe().'
+      )
+    }
+    return pg
+  }
+
+  beforeAll(async () => {
+    pg = await getSharedTestDb()
+  })
+
+  return {
+    getDb: ensureDb,
+    withTx: <T = void>(fn: (tx: Transaction) => Promise<T>): Promise<T> =>
+      withRollback(ensureDb(), fn),
+  }
+}
+
 export async function seedAuthAndProfile(
   tx: Transaction,
-  params: {
-    id: string
-    email: string
-    username: string
-    documento: string
-    rol: RolUsuario
-    activo?: boolean
-    primer_ingreso?: boolean
-  }
-) {
+  params: SeedAuthAndProfileParams
+): Promise<void> {
   const appMeta = JSON.stringify({
     rol: params.rol,
     activo: params.activo ?? true,
@@ -153,12 +277,8 @@ export async function seedAuthAndProfile(
 
 export async function authenticateAs(
   tx: Transaction,
-  params: {
-    id: string
-    rol: RolUsuario
-    activo?: boolean
-  }
-) {
+  params: AuthenticateAsParams
+): Promise<void> {
   const claims = JSON.stringify({
     sub: params.id,
     role: 'authenticated',
@@ -178,7 +298,7 @@ export async function expectSqlError(
   sql: string,
   params: unknown[] = [],
   pattern?: RegExp
-) {
+): Promise<void> {
   await tx.exec('SAVEPOINT sp_expect_err;')
   try {
     await expect(tx.query(sql, params)).rejects.toThrow(pattern)
