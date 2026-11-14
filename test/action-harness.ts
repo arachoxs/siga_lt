@@ -60,5 +60,5 @@ export function setupActionTest(options: SetupActionTestOptions = {}) {
 
 export async function expectRedirect(promise: Promise<unknown>, destination: string) {
   await expect(promise).rejects.toThrow('NEXT_REDIRECT')
-  expect(redirect).toHaveBeenCalledWith(destination)
+  expect(redirect).toHaveBeenLastCalledWith(destination)
 }
