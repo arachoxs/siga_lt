@@ -48,7 +48,7 @@ Las operaciones de backend se organizan bajo `features/` separando responsabilid
   - Políticas de acceso locales (`RoutePolicy`) exclusivas de la feature.
 - **`<modulo>.service.ts`:**
   - Casos de uso y reglas de negocio puras.
-  - Recibe el cliente de Supabase inyectado como parámetro (o agnóstico de dependencias web).
+  - Recibe el cliente de Supabase tipado con `AppSupabaseClient` (`lib/supabase/types.ts`).
   - Cero dependencias de Next.js (`cookies`, `FormData`, `redirect`).
   - Lanza `DomainError` ante fallos de autenticación o reglas de negocio.
 - **`<modulo>.actions.ts`:**
@@ -72,15 +72,24 @@ Las operaciones de backend se organizan bajo `features/` separando responsabilid
 ## 5. Clientes Supabase (`lib/supabase/`)
 - `client.ts`: Navegador (`createBrowserClient`).
 - `server.ts`: Servidor con cookies (`createServerClient`).
+- `admin.ts`: Cliente elevado con `service_role` (`createAdminClient`).
 - `middleware.ts`: Adaptador de sesión HTTP para el middleware.
+- `types.ts`: Alias `AppSupabaseClient = SupabaseClient<Database>` (separado de `database.types.ts` para no perderse con `pnpm codegen:types`).
 
 ---
 
 ## 6. Pruebas y Metodología (TDD)
 - **Un archivo de pruebas por slice:** `<modulo>.actions.test.ts` / `<modulo>.service.test.ts` valida el comportamiento público de la unidad al nivel más alto práctico.
 - **Ciclo TDD:** Test en rojo comprobado → Código mínimo → Test en verde comprobado.
-- **Principio de Caja Negra:** Los tests solo interactúan a través de la interfaz pública (inputs/outputs observables). Prohibido acoplar tests a detalles o estructuras internas (Sets, variables privadas, algoritmos). Si la implementación interna cambia sin alterar el contrato público, el test no debe romperse.
+- **Principio de Caja Negra:** Los tests solo interactúan a través de la interfaz pública (inputs/outputs y estado resultante). Prohibido espiar consultas internas del SDK (`toHaveBeenCalled` sobre `.from/.select`) o acoplar tests a frases literales completas propensas a cambios de redacción (preferir `DomainError.code`, palabras clave con `stringMatching` y estados ARIA como `toBeInvalid()`).
 - **Valores esperados independientes:** El valor esperado proviene de la especificación o criterio de aceptación, nunca calculado con la misma lógica del código bajo prueba.
+- **Herramientas estándar (`pnpm test` — flujo diario):**
+  - `vitest.config.mts` limpia mocks (`clearMocks`) y variables de entorno (`unstubEnvs`) automáticamente; no agregar `beforeEach(() => vi.clearAllMocks())`.
+  - **Actions (`*.actions.test.ts`):** usar `setupActionTest({ session, seed, authUsers, rpcs })` y `expectRedirect` (`test/action-harness.ts`), respaldados por `createFakeSupabase` (`test/supabase-fake.ts`, tipado contra `Database`). No declarar `vi.mock` locales de clientes Supabase ni de `next/navigation`.
+  - **Schemas y Rutas:** usar tablas `it.each` y `expectFieldError` (`test/zod-helper.ts`).
+  - **UI (`*.test.tsx`):** usar matchers de `@testing-library/jest-dom` (`toBeInTheDocument`, `toBeInvalid`, `toBeDisabled`, `toHaveValue`) y `role="alert"`.
+- **Guardián SQL sin Docker (`pnpm test:db` — CI y cambios de BD):**
+  - Ejecuta `supabase/tests/database.test.ts` sobre `@electric-sql/pglite` (PostgreSQL real en WASM), aplicando todas las migraciones de `supabase/migrations/*.sql` y verificando constraints, vistas, triggers, RPCs y políticas RLS por rol. Está separado de `pnpm test` para no penalizar la velocidad del desarrollo diario; solo se toca al modificar migraciones o políticas SQL.
 
 ---
 
