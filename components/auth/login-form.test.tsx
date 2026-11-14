@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { LoginForm } from './login-form'
 import * as authActions from '@/features/auth/auth.actions'
@@ -8,29 +8,21 @@ vi.mock('@/features/auth/auth.actions', () => ({
 }))
 
 describe('LoginForm', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
   it('renderiza campos de correo, contraseña y botón de ingreso', () => {
     render(<LoginForm />)
 
-    expect(screen.getByLabelText(/correo/i)).toBeDefined()
-    expect(screen.getByLabelText(/contraseña/i)).toBeDefined()
-    expect(screen.getByRole('button', { name: /iniciar sesión/i })).toBeDefined()
+    expect(screen.getByLabelText(/correo/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/contraseña/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /iniciar sesión/i })).toBeInTheDocument()
   })
 
   it('valida campos en el frontend y muestra errores si están vacíos sin llamar al servidor', async () => {
     render(<LoginForm />)
 
-    const submitButton = screen.getByRole('button', { name: /iniciar sesión/i })
-    fireEvent.click(submitButton)
+    fireEvent.click(screen.getByRole('button', { name: /iniciar sesión/i }))
 
-    await waitFor(() => {
-      expect(screen.getByText(/el correo electrónico es requerido/i)).toBeDefined()
-      expect(screen.getByText(/la contraseña es requerida/i)).toBeDefined()
-    })
-
+    expect(await screen.findByText(/el correo electrónico es requerido/i)).toBeInTheDocument()
+    expect(screen.getByText(/la contraseña es requerida/i)).toBeInTheDocument()
     expect(authActions.loginAction).not.toHaveBeenCalled()
   })
 
@@ -42,18 +34,14 @@ describe('LoginForm', () => {
 
     render(<LoginForm />)
 
-    const emailInput = screen.getByLabelText(/correo/i)
-    const passwordInput = screen.getByLabelText(/contraseña/i)
-    const submitButton = screen.getByRole('button', { name: /iniciar sesión/i })
-
-    fireEvent.change(emailInput, { target: { value: 'admin@example.com' } })
-    fireEvent.change(passwordInput, { target: { value: 'wrongpassword' } })
-    fireEvent.click(submitButton)
+    fireEvent.change(screen.getByLabelText(/correo/i), { target: { value: 'admin@example.com' } })
+    fireEvent.change(screen.getByLabelText(/contraseña/i), { target: { value: 'wrongpassword' } })
+    fireEvent.click(screen.getByRole('button', { name: /iniciar sesión/i }))
 
     await waitFor(() => {
       expect(
         screen.getByText('Credenciales inválidas. Por favor verifique sus datos.')
-      ).toBeDefined()
+      ).toBeInTheDocument()
     })
 
     expect(authActions.loginAction).toHaveBeenCalled()

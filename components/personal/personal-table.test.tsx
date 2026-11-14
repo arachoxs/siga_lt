@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import { PersonalTable } from './personal-table'
 import { PaginatedPersonalResult } from '@/features/personal/personal.schemas'
+import { PersonalTable } from './personal-table'
 
 vi.mock('@/features/personal/personal.actions', () => ({
   listPersonalAction: vi.fn(),
@@ -40,41 +40,34 @@ const mockData: PaginatedPersonalResult = {
 }
 
 describe('PersonalTable', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
   it('renderiza la lista de colaboradores con los datos y badges correspondientes', () => {
     render(<PersonalTable initialData={mockData} />)
 
-    expect(screen.getByText('Colaboradores Registrados')).toBeDefined()
-    expect(screen.getByText('Total: 2 colaboradores')).toBeDefined()
+    expect(screen.getByText('Colaboradores Registrados')).toBeInTheDocument()
+    expect(screen.getByText('Total: 2 colaboradores')).toBeInTheDocument()
 
-    // Headers
-    expect(screen.getByRole('columnheader', { name: /colaborador/i })).toBeDefined()
-    expect(screen.getByRole('columnheader', { name: /documento/i })).toBeDefined()
-    expect(screen.getByRole('columnheader', { name: /correo electrónico/i })).toBeDefined()
-    expect(screen.getByRole('columnheader', { name: /rol/i })).toBeDefined()
-    expect(screen.getByRole('columnheader', { name: /estado/i })).toBeDefined()
-    expect(screen.getByRole('columnheader', { name: /acciones/i })).toBeDefined()
+    expect(screen.getByRole('columnheader', { name: /colaborador/i })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /documento/i })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /correo electrónico/i })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /rol/i })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /estado/i })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /acciones/i })).toBeInTheDocument()
 
-    // Contenido
-    expect(screen.getByText('Carlos Gómez')).toBeDefined()
-    expect(screen.getByText('carlos@siga.edu.co')).toBeDefined()
-    expect(screen.getByText('Administrativo')).toBeDefined()
-    expect(screen.getByText('Activo')).toBeDefined()
+    expect(screen.getByText('Carlos Gómez')).toBeInTheDocument()
+    expect(screen.getByText('carlos@siga.edu.co')).toBeInTheDocument()
+    expect(screen.getByText('Administrativo')).toBeInTheDocument()
+    expect(screen.getByText('Activo')).toBeInTheDocument()
 
-    expect(screen.getByText('María Rodríguez')).toBeDefined()
-    expect(screen.getByText('maria@siga.edu.co')).toBeDefined()
-    expect(screen.getByText('Educador')).toBeDefined()
-    expect(screen.getByText('Inactivo')).toBeDefined()
+    expect(screen.getByText('María Rodríguez')).toBeInTheDocument()
+    expect(screen.getByText('maria@siga.edu.co')).toBeInTheDocument()
+    expect(screen.getByText('Educador')).toBeInTheDocument()
+    expect(screen.getByText('Inactivo')).toBeInTheDocument()
   })
 
   it('la columna Estado tiene alineación text-left consistente con los datos', () => {
     render(<PersonalTable initialData={mockData} />)
 
-    const estadoHeader = screen.getByRole('columnheader', { name: /estado/i })
-    expect(estadoHeader.className).toContain('text-left')
+    expect(screen.getByRole('columnheader', { name: /estado/i })).toHaveClass('text-left')
   })
 
   it('el botón de desactivar está habilitado para usuarios activos y deshabilitado para inactivos', () => {
@@ -82,35 +75,26 @@ describe('PersonalTable', () => {
 
     const botonesDesactivar = screen.getAllByRole('button', { name: /desactivar/i })
     expect(botonesDesactivar).toHaveLength(2)
-
-    // Primer colaborador activo: botón habilitado
-    expect(botonesDesactivar[0].hasAttribute('disabled')).toBe(false)
-
-    // Segundo colaborador inactivo: botón deshabilitado
-    expect(botonesDesactivar[1].hasAttribute('disabled')).toBe(true)
+    expect(botonesDesactivar[0]).toBeEnabled()
+    expect(botonesDesactivar[1]).toBeDisabled()
   })
 
   it('abre el diálogo de confirmación de desactivación al pulsar el botón', () => {
     render(<PersonalTable initialData={mockData} />)
 
-    const botonesDesactivar = screen.getAllByRole('button', { name: /desactivar/i })
-    fireEvent.click(botonesDesactivar[0])
+    fireEvent.click(screen.getAllByRole('button', { name: /desactivar/i })[0])
 
-    expect(screen.getByText(/confirmar desactivación/i)).toBeDefined()
+    expect(screen.getByText(/confirmar desactivación/i)).toBeInTheDocument()
     expect(screen.getAllByText(/carlos gómez/i)).toHaveLength(2)
   })
 
   it('muestra estado vacío amigable cuando no hay colaboradores', () => {
-    const emptyData: PaginatedPersonalResult = {
-      items: [],
-      total: 0,
-      pagina: 1,
-      limite: 10,
-      totalPaginas: 0,
-    }
+    render(
+      <PersonalTable
+        initialData={{ items: [], total: 0, pagina: 1, limite: 10, totalPaginas: 0 }}
+      />
+    )
 
-    render(<PersonalTable initialData={emptyData} />)
-
-    expect(screen.getByText(/no hay personal registrado/i)).toBeDefined()
+    expect(screen.getByText(/no hay personal registrado/i)).toBeInTheDocument()
   })
 })
