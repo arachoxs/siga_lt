@@ -18,57 +18,41 @@ export const accessService = {
   evaluateRequest(req: AccessRequest): AccessDecision {
     const policy = ROUTE_POLICIES[req.pathname]
 
-    // 1. Rutas públicas universales: siempre permitidas para todos
-    if (policy?.type === 'public') {
-      return { action: 'allow' }
-    }
-
-    // 2. Rutas solo para invitados (ej: /login): permitidas exclusivamente a no autenticados
-    if (policy?.type === 'guest-only' && !req.isAuthenticated) {
-      return { action: 'allow' }
-    }
-
-    // 3. Bloquear acceso directo a destinos internos de reescritura (/panel-admin/*, etc.)
-    if (INTERNAL_REWRITE_TARGETS.has(req.pathname)) {
+    // 1. Rutas no registradas o destinos internos de reescritura
+    if (!policy || INTERNAL_REWRITE_TARGETS.has(req.pathname)) {
       return { action: 'rewrite', destination: '/_not-found' }
     }
 
-    // 4. Default Deny para rutas no registradas (no existen en el sistema)
-    if (!policy) {
-      return { action: 'rewrite', destination: '/_not-found' }
+    // 2. Rutas públicas universales
+    if (policy.type === 'public') {
+      return { action: 'allow' }
     }
 
-    // 5. Rutas privadas declaradas: exigir sesión activa
+    // 3. Control de usuarios no autenticados
     if (!req.isAuthenticated) {
-      return { action: 'redirect', destination: '/login' }
+      return policy.type === 'guest-only'
+        ? { action: 'allow' }
+        : { action: 'redirect', destination: '/login' }
     }
 
-    // 6. Guardia único de Onboarding:
-    // Si debe activar cuenta, solo puede acceder a /activar-cuenta
+    // 4. Guardia transversal de Onboarding (usuario autenticado)
     if (req.primerIngreso === true) {
       return req.pathname === '/activar-cuenta'
         ? { action: 'allow' }
         : { action: 'redirect', destination: '/activar-cuenta' }
     }
 
-    // Si ya completó su activación, no puede volver a /activar-cuenta
-    if (req.pathname === '/activar-cuenta') {
+    if (req.pathname === '/activar-cuenta' || policy.type === 'guest-only') {
       return { action: 'redirect', destination: '/' }
     }
 
-    // Si es guest-only y ya tiene sesión activa (y no está en onboarding), redirigir a /
-    if (policy?.type === 'guest-only') {
-      return { action: 'redirect', destination: '/' }
-    }
-
+    // 5. Rutas privadas: verificación de roles y reescritura
     const rolValido = esRolUsuario(req.role) ? req.role : null
 
-    // 7. Verificar permisos específicos por rol en rutas restringidas
     if (policy.roles && (!rolValido || !policy.roles.includes(rolValido))) {
       return { action: 'redirect', destination: '/panel' }
     }
 
-    // 8. Reescritura declarativa según la ruta y el rol
     if (policy.rewrites && rolValido) {
       const rewriteDestination = policy.rewrites[rolValido]
       return rewriteDestination
