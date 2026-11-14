@@ -41,25 +41,42 @@ describe('accessService.evaluateRequest - Default Deny y destinos internos', () 
     ).toEqual({ action: 'rewrite', destination: '/_not-found' })
   })
 
-  it('redirige a /login cuando un usuario no autenticado intenta acceder a un destino interno', () => {
+  it('retorna not-found cuando un usuario no autenticado intenta acceder a una ruta inexistente', () => {
+    expect(
+      accessService.evaluateRequest({
+        pathname: '/ruta-inexistente',
+        isAuthenticated: false,
+        role: null,
+      })
+    ).toEqual({ action: 'rewrite', destination: '/_not-found' })
+  })
+
+  it('retorna not-found cuando un usuario no autenticado intenta acceder a un destino interno', () => {
     expect(
       accessService.evaluateRequest({
         pathname: '/panel-admin/personal',
         isAuthenticated: false,
         role: null,
       })
-    ).toEqual({ action: 'redirect', destination: '/login' })
+    ).toEqual({ action: 'rewrite', destination: '/_not-found' })
   })
 
-  it('redirige a /activar-cuenta cuando un usuario con primerIngreso: true intenta acceder a un destino interno', () => {
+  it('redirige a /login cuando un usuario no autenticado intenta acceder a una ruta privada existente', () => {
     expect(
       accessService.evaluateRequest({
-        pathname: '/panel-admin/personal',
-        isAuthenticated: true,
-        role: 'SUPERADMINISTRADOR',
-        primerIngreso: true,
+        pathname: '/panel',
+        isAuthenticated: false,
+        role: null,
       })
-    ).toEqual({ action: 'redirect', destination: '/activar-cuenta' })
+    ).toEqual({ action: 'redirect', destination: '/login' })
+
+    expect(
+      accessService.evaluateRequest({
+        pathname: '/panel/personal',
+        isAuthenticated: false,
+        role: null,
+      })
+    ).toEqual({ action: 'redirect', destination: '/login' })
   })
 
   it.each(['SUPERADMINISTRADOR', 'ADMINISTRATIVO', 'EDUCADOR', 'ESTUDIANTE', null])(

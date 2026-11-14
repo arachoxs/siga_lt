@@ -28,12 +28,24 @@ export const accessService = {
       return { action: 'allow' }
     }
 
-    // 3. Rutas privadas: denegar por defecto (Default Deny) si no está autenticado
+    // 3. Bloquear acceso directo a destinos internos de reescritura (/panel-admin/*, etc.)
+    if (INTERNAL_REWRITE_TARGETS.has(req.pathname)) {
+      return { action: 'rewrite', destination: '/_not-found' }
+    }
+
+    // 4. Default Deny para rutas no registradas (no existen en el sistema)
+    if (!policy) {
+      return req.pathname !== '/panel'
+        ? { action: 'rewrite', destination: '/_not-found' }
+        : { action: 'allow' }
+    }
+
+    // 5. Rutas privadas declaradas: exigir sesión activa
     if (!req.isAuthenticated) {
       return { action: 'redirect', destination: '/login' }
     }
 
-    // 4. Guardia único de Onboarding:
+    // 6. Guardia único de Onboarding:
     // Si debe activar cuenta, solo puede acceder a /activar-cuenta
     if (req.primerIngreso === true) {
       return req.pathname === '/activar-cuenta'
@@ -49,18 +61,6 @@ export const accessService = {
     // Si es guest-only y ya tiene sesión activa (y no está en onboarding), redirigir a /
     if (policy?.type === 'guest-only') {
       return { action: 'redirect', destination: '/' }
-    }
-
-    // 5. Bloquear acceso directo a destinos internos de reescritura (/panel-admin/*, etc.)
-    if (INTERNAL_REWRITE_TARGETS.has(req.pathname)) {
-      return { action: 'rewrite', destination: '/_not-found' }
-    }
-
-    // 6. Default Deny para usuarios autenticados en rutas no registradas
-    if (!policy) {
-      return req.pathname !== '/panel'
-        ? { action: 'rewrite', destination: '/_not-found' }
-        : { action: 'allow' }
     }
 
     const rolValido = esRolUsuario(req.role) ? req.role : null

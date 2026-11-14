@@ -61,10 +61,10 @@ describe('panel.routes', () => {
     }
   )
 
-  it('aplica Default Deny si un usuario intenta acceder a una subruta no declarada bajo /panel', () => {
+  it('aplica Default Deny hacia /_not-found si un usuario intenta acceder a una subruta no declarada bajo /panel', () => {
     expect(
       evaluarPanel({ isAuthenticated: false, role: null }, '/panel/ruta-inexistente')
-    ).toEqual({ action: 'redirect', destination: '/login' })
+    ).toEqual({ action: 'rewrite', destination: '/_not-found' })
 
     const auth = evaluarPanel(
       { isAuthenticated: true, role: 'EDUCADOR' },
