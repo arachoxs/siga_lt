@@ -365,18 +365,27 @@ export type Database = {
       programa_academico: {
         Row: {
           descripcion: string
+          edad_maxima: number | null
+          edad_minima: number | null
           id_programa: number
           nombre: string
+          requisitos_adicionales: string | null
         }
         Insert: {
           descripcion: string
+          edad_maxima?: number | null
+          edad_minima?: number | null
           id_programa?: never
           nombre: string
+          requisitos_adicionales?: string | null
         }
         Update: {
           descripcion?: string
+          edad_maxima?: number | null
+          edad_minima?: number | null
           id_programa?: never
           nombre?: string
+          requisitos_adicionales?: string | null
         }
         Relationships: []
       }
@@ -478,6 +487,7 @@ export type Database = {
       is_estudiante: { Args: never; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }
       is_superadmin: { Args: never; Returns: boolean }
+      normalizar_texto: { Args: { texto: string }; Returns: string }
     }
     Enums: {
       rol_usuario:
