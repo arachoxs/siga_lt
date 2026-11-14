@@ -103,7 +103,6 @@ describe('registerPersonalAction', () => {
     expect(fake.db.usuario).toHaveLength(1)
     expect(fake.db.usuario[0]).toMatchObject({
       id_usuario: creado?.id,
-      nombre_de_usuario: 'carlos.gomez',
       tipo_documento: 'CC',
       numero_documento: '1000000001',
       nombre: 'Carlos',
@@ -284,7 +283,6 @@ describe('listPersonalAction', () => {
     const colaboradoresMock = [
       {
         id_usuario: '11111111-1111-4111-8111-111111111111',
-        nombre_de_usuario: 'ana.perez',
         nombre: 'Ana María',
         apellidos: 'Pérez Gómez',
         tipo_documento: 'CC' as const,
@@ -295,7 +293,6 @@ describe('listPersonalAction', () => {
       },
       {
         id_usuario: '22222222-2222-4222-8222-222222222222',
-        nombre_de_usuario: 'carlos.mendoza',
         nombre: 'Carlos',
         apellidos: 'Mendoza Ríos',
         tipo_documento: 'CC' as const,
@@ -328,7 +325,6 @@ describe('listPersonalAction', () => {
   it('retorna el bloque de colaboradores y cálculo de paginación según la página y límite solicitados', async () => {
     const colaboradoresMock = Array.from({ length: 15 }, (_, i) => ({
       id_usuario: `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
-      nombre_de_usuario: `colaborador${i + 1}`,
       nombre: `Colaborador ${i + 1}`,
       apellidos: `Apellido ${i + 1}`,
       tipo_documento: 'CC' as const,

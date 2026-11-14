@@ -89,7 +89,6 @@ export const personalService = {
       // 4. Insertar el perfil del colaborador en public.usuario (relación 1:1 con auth.users)
       const { error: errorInsert } = await supabase.from("usuario").insert({
         id_usuario: authData.user.id,
-        nombre_de_usuario: input.email.split("@")[0],
         tipo_documento: input.tipo_documento,
         numero_documento: input.numero_documento,
         nombre: input.nombre,

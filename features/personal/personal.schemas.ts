@@ -73,7 +73,6 @@ export type ListPersonalInput = PaginationParams
 
 export interface PersonalColaborador {
   id_usuario: string
-  nombre_de_usuario: string
   tipo_documento: string
   numero_documento: string
   nombre: string
