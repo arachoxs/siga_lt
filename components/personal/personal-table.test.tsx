@@ -12,7 +12,6 @@ const mockData: PaginatedPersonalResult = {
   items: [
     {
       id_usuario: 'user-1',
-      nombre_de_usuario: 'cgomez',
       tipo_documento: 'CC',
       numero_documento: '1234567890',
       nombre: 'Carlos',
@@ -23,7 +22,6 @@ const mockData: PaginatedPersonalResult = {
     },
     {
       id_usuario: 'user-2',
-      nombre_de_usuario: 'mrodriguez',
       tipo_documento: 'CE',
       numero_documento: '987654321',
       nombre: 'María',

@@ -58,7 +58,6 @@ describe('createFakeSupabase', () => {
 
     const fallo = await fake.client.from('usuario').insert({
       id_usuario: 'u-1',
-      nombre_de_usuario: 'ana',
       tipo_documento: 'CC',
       numero_documento: '12345',
       nombre: 'Ana',
@@ -73,7 +72,6 @@ describe('createFakeSupabase', () => {
 
     const exito = await fake.client.from('usuario').insert({
       id_usuario: 'u-1',
-      nombre_de_usuario: 'ana',
       tipo_documento: 'CC',
       numero_documento: '12345',
       nombre: 'Ana',
