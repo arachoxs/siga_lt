@@ -25,6 +25,7 @@ export default defineConfig({
           environment: 'node',
           setupFiles: ['test/setup.backend.ts'],
           include: ['**/*.test.ts'],
+          exclude: ['node_modules/**', '.next/**', 'supabase/tests/**'],
         },
       },
     ],
