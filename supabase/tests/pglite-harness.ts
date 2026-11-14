@@ -103,12 +103,6 @@ export async function createMigratedTestDb(): Promise<PGlite> {
     await pg.exec(sql)
   }
 
-  await pg.exec(`
-    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO authenticated, service_role;
-    GRANT SELECT ON ALL TABLES IN SCHEMA public TO anon;
-    GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO authenticated, service_role;
-  `)
-
   return pg
 }
 
