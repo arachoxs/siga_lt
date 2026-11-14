@@ -252,6 +252,33 @@ describe('Esquema SQL, Vistas, Triggers, RPC y RLS (PGlite)', () => {
       })
     })
 
+    it('blinda vista_personal con security_invoker y restringe SELECT exclusivamente a service_role', async () => {
+      await withRollback(pg, async (tx) => {
+        const { rows: opts } = await tx.query<{ reloptions: string[] | null }>(
+          `SELECT c.reloptions
+           FROM pg_class c
+           JOIN pg_namespace n ON n.oid = c.relnamespace
+           WHERE c.relname = 'vista_personal' AND n.nspname = 'public'`
+        )
+        expect(opts[0]?.reloptions).toContain('security_invoker=true')
+
+        const { rows: privs } = await tx.query<{
+          anon_select: boolean
+          auth_select: boolean
+          service_select: boolean
+        }>(
+          `SELECT 
+             has_table_privilege('anon', 'public.vista_personal', 'SELECT') AS anon_select,
+             has_table_privilege('authenticated', 'public.vista_personal', 'SELECT') AS auth_select,
+             has_table_privilege('service_role', 'public.vista_personal', 'SELECT') AS service_select`
+        )
+
+        expect(privs[0]?.anon_select).toBe(false)
+        expect(privs[0]?.auth_select).toBe(false)
+        expect(privs[0]?.service_select).toBe(true)
+      })
+    })
+
     it('registra auditoría automática e impide UPDATE o DELETE sobre registro_auditoria', async () => {
       await withRollback(pg, async (tx) => {
         const {
