@@ -22,7 +22,7 @@ function setupProxySession(
         auth: {
           ...fake.client.auth,
           getUser: async () => {
-            if (setAll) await setAll(cookieList)
+            if (setAll) await setAll(cookieList, {})
             return originalGetUser()
           },
         },

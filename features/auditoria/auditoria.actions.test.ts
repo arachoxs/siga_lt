@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { setupActionTest } from '@/test/action-harness'
+import type { Database } from '@/lib/supabase/database.types'
 import { listAuditoriaAction } from './auditoria.actions'
-import { RegistroAuditoria } from './auditoria.schemas'
 
-function crearRegistro(override: Partial<RegistroAuditoria> = {}): RegistroAuditoria {
+type RegistroAuditoriaRow = Database['public']['Tables']['registro_auditoria']['Row']
+
+function crearRegistro(override: Partial<RegistroAuditoriaRow> = {}): RegistroAuditoriaRow {
   return {
     id_auditoria: 1,
     tabla_afectada: 'usuario',
@@ -21,7 +23,7 @@ describe('listAuditoriaAction', () => {
   it('retorna el listado de auditoría ordenado cronológicamente (más reciente primero) con paginación', async () => {
     // Sembrados intencionalmente fuera de orden para validar el ordenamiento descendente real
     const baseMs = Date.parse('2026-11-10T17:00:00.000Z')
-    const desordenados: RegistroAuditoria[] = [
+    const desordenados: RegistroAuditoriaRow[] = [
       crearRegistro({ id_auditoria: 1, fecha_creacion: new Date(baseMs - 120_000).toISOString() }),
       crearRegistro({ id_auditoria: 3, fecha_creacion: new Date(baseMs).toISOString() }),
       crearRegistro({ id_auditoria: 2, fecha_creacion: new Date(baseMs - 60_000).toISOString() }),

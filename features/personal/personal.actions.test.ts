@@ -5,7 +5,6 @@ import {
   desactivarPersonalAction,
   listPersonalAction,
 } from './personal.actions'
-import { PersonalColaborador } from './personal.schemas'
 
 const SUPERADMIN_ID = 'a1b2c3d4-e5f6-4a1b-8c2d-3e4f5a6b7c8d'
 const TARGET_USER_ID = 'b2c3d4e5-f6a7-4b2c-9d3e-4f5a6b7c8d9e'
@@ -256,13 +255,13 @@ describe('listPersonalAction', () => {
   })
 
   it('retorna la lista de colaboradores y metadatos de paginación por defecto', async () => {
-    const colaboradoresMock: PersonalColaborador[] = [
+    const colaboradoresMock = [
       {
         id_usuario: '11111111-1111-4111-8111-111111111111',
         nombre_de_usuario: 'ana.perez',
         nombre: 'Ana María',
         apellidos: 'Pérez Gómez',
-        tipo_documento: 'CC',
+        tipo_documento: 'CC' as const,
         numero_documento: '1088000001',
         email: 'ana.perez@lucytejada.edu.co',
         rol: 'ADMINISTRATIVO',
@@ -273,7 +272,7 @@ describe('listPersonalAction', () => {
         nombre_de_usuario: 'carlos.mendoza',
         nombre: 'Carlos',
         apellidos: 'Mendoza Ríos',
-        tipo_documento: 'CC',
+        tipo_documento: 'CC' as const,
         numero_documento: '1088000002',
         email: 'carlos.mendoza@lucytejada.edu.co',
         rol: 'EDUCADOR',
@@ -301,12 +300,12 @@ describe('listPersonalAction', () => {
   })
 
   it('retorna el bloque de colaboradores y cálculo de paginación según la página y límite solicitados', async () => {
-    const colaboradoresMock: PersonalColaborador[] = Array.from({ length: 15 }, (_, i) => ({
+    const colaboradoresMock = Array.from({ length: 15 }, (_, i) => ({
       id_usuario: `00000000-0000-4000-8000-${String(i + 1).padStart(12, '0')}`,
       nombre_de_usuario: `colaborador${i + 1}`,
       nombre: `Colaborador ${i + 1}`,
       apellidos: `Apellido ${i + 1}`,
-      tipo_documento: 'CC',
+      tipo_documento: 'CC' as const,
       numero_documento: `10880000${String(i + 1).padStart(2, '0')}`,
       email: `colaborador${i + 1}@lucytejada.edu.co`,
       rol: i % 2 === 0 ? 'EDUCADOR' : 'ADMINISTRATIVO',
