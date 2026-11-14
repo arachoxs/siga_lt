@@ -1,6 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { routes } from './auth.routes'
+import type { AccessRequest } from '@/features/access/access.schemas'
 import { accessService } from '@/features/access/access.service'
+import { routes } from './auth.routes'
+
+const evaluar = (pathname: string, req: Omit<AccessRequest, 'pathname'>) =>
+  accessService.evaluateRequest({ pathname, ...req })
 
 describe('auth.routes', () => {
   it('define /login como guest-only, /auth/callback como public y /activar-cuenta como private', () => {
@@ -11,129 +15,60 @@ describe('auth.routes', () => {
 
   describe('política para /login (guest-only)', () => {
     it('permite acceso a usuarios anónimos (no autenticados)', () => {
-      const decision = accessService.evaluateRequest({
-        pathname: '/login',
-        isAuthenticated: false,
-        role: null,
+      expect(evaluar('/login', { isAuthenticated: false, role: null })).toEqual({
+        action: 'allow',
       })
-
-      expect(decision).toEqual({ action: 'allow' })
     })
 
     it('redirige a / si un usuario ya autenticado intenta acceder a /login', () => {
-      const decision = accessService.evaluateRequest({
-        pathname: '/login',
-        isAuthenticated: true,
-        role: 'SUPERADMINISTRADOR',
-      })
-
-      expect(decision).toEqual({
+      expect(evaluar('/login', { isAuthenticated: true, role: 'SUPERADMINISTRADOR' })).toEqual({
         action: 'redirect',
         destination: '/',
       })
     })
 
     it('redirige a /activar-cuenta si el usuario autenticado tiene primerIngreso: true e intenta entrar a /login', () => {
-      const decision = accessService.evaluateRequest({
-        pathname: '/login',
-        isAuthenticated: true,
-        role: 'EDUCADOR',
-        primerIngreso: true,
-      })
-
-      expect(decision).toEqual({
-        action: 'redirect',
-        destination: '/activar-cuenta',
-      })
+      expect(
+        evaluar('/login', { isAuthenticated: true, role: 'EDUCADOR', primerIngreso: true })
+      ).toEqual({ action: 'redirect', destination: '/activar-cuenta' })
     })
   })
 
   describe('política para /auth/callback (public)', () => {
-    it('permite el acceso público a /auth/callback sin importar autenticación o flags', () => {
-      // 1. Petición entrante del enlace del correo antes de canjear sesión (anónimo)
-      const anonimo = accessService.evaluateRequest({
-        pathname: '/auth/callback',
-        isAuthenticated: false,
-        role: null,
+    it('permite acceso público a /auth/callback sin importar autenticación o flags', () => {
+      expect(evaluar('/auth/callback', { isAuthenticated: false, role: null })).toEqual({
+        action: 'allow',
       })
-      expect(anonimo).toEqual({ action: 'allow' })
-
-      // 2. Con sesión o con token de onboarding
-      const conPrimerIngreso = accessService.evaluateRequest({
-        pathname: '/auth/callback',
-        isAuthenticated: true,
-        role: 'EDUCADOR',
-        primerIngreso: true,
-      })
-      expect(conPrimerIngreso).toEqual({ action: 'allow' })
+      expect(
+        evaluar('/auth/callback', { isAuthenticated: true, role: 'EDUCADOR', primerIngreso: true })
+      ).toEqual({ action: 'allow' })
     })
   })
 
   describe('política para /activar-cuenta (private/onboarding)', () => {
     it('redirige a /login si un usuario no autenticado intenta acceder a /activar-cuenta', () => {
-      const decision = accessService.evaluateRequest({
-        pathname: '/activar-cuenta',
-        isAuthenticated: false,
-        role: null,
-      })
-
-      expect(decision).toEqual({
+      expect(evaluar('/activar-cuenta', { isAuthenticated: false, role: null })).toEqual({
         action: 'redirect',
         destination: '/login',
       })
     })
 
-    it('permite el acceso a /activar-cuenta si el usuario autenticado tiene primerIngreso: true', () => {
-      const roles = ['SUPERADMINISTRADOR', 'ADMINISTRATIVO', 'EDUCADOR', 'ESTUDIANTE'] as const
-
-      for (const role of roles) {
-        const decision = accessService.evaluateRequest({
-          pathname: '/activar-cuenta',
-          isAuthenticated: true,
-          role,
-          primerIngreso: true,
-        })
-
-        expect(decision).toEqual({ action: 'allow' })
+    it.each(['SUPERADMINISTRADOR', 'ADMINISTRATIVO', 'EDUCADOR', 'ESTUDIANTE'] as const)(
+      'permite el acceso a /activar-cuenta para rol %s cuando primerIngreso es true',
+      (role) => {
+        expect(
+          evaluar('/activar-cuenta', { isAuthenticated: true, role, primerIngreso: true })
+        ).toEqual({ action: 'allow' })
       }
-    })
+    )
 
-    it('redirige a / si un usuario ya activado (primerIngreso: false) intenta volver a /activar-cuenta', () => {
-      const decision = accessService.evaluateRequest({
-        pathname: '/activar-cuenta',
-        isAuthenticated: true,
-        role: 'EDUCADOR',
-        primerIngreso: false,
-      })
-
-      expect(decision).toEqual({
-        action: 'redirect',
-        destination: '/',
-      })
-    })
-
-    it('redirige a / si un usuario con metadatos legacy (primerIngreso: undefined o null) intenta acceder a /activar-cuenta', () => {
-      const decisionUndefined = accessService.evaluateRequest({
-        pathname: '/activar-cuenta',
-        isAuthenticated: true,
-        role: 'EDUCADOR',
-        primerIngreso: undefined,
-      })
-      expect(decisionUndefined).toEqual({
-        action: 'redirect',
-        destination: '/',
-      })
-
-      const decisionNull = accessService.evaluateRequest({
-        pathname: '/activar-cuenta',
-        isAuthenticated: true,
-        role: 'EDUCADOR',
-        primerIngreso: null as unknown as boolean,
-      })
-      expect(decisionNull).toEqual({
-        action: 'redirect',
-        destination: '/',
-      })
-    })
+    it.each([false, undefined, null as unknown as boolean])(
+      'redirige a / si el usuario intenta acceder a /activar-cuenta con primerIngreso: %s',
+      (primerIngreso) => {
+        expect(
+          evaluar('/activar-cuenta', { isAuthenticated: true, role: 'EDUCADOR', primerIngreso })
+        ).toEqual({ action: 'redirect', destination: '/' })
+      }
+    )
   })
 })

@@ -1,10 +1,10 @@
-import { SupabaseClient } from '@supabase/supabase-js'
+import type { AppSupabaseClient } from '@/lib/supabase/types'
 import { DomainError } from '@/lib/errors'
 import { LoginInput, type AuthCallbackInput } from './auth.schemas'
 import { accessService } from '@/features/access/access.service'
 
 export const authService = {
-  async signInWithPassword(supabase: SupabaseClient, credentials: LoginInput) {
+  async signInWithPassword(supabase: AppSupabaseClient, credentials: LoginInput) {
     const { data, error } = await supabase.auth.signInWithPassword(credentials)
 
     if (error || !data.user) {
@@ -28,7 +28,7 @@ export const authService = {
   },
 
   async verifyOtp(
-    supabase: SupabaseClient,
+    supabase: AppSupabaseClient,
     params: AuthCallbackInput
   ) {
     if (!params.token_hash || typeof params.token_hash !== 'string' || params.token_hash.trim() === '') {
@@ -71,7 +71,7 @@ export const authService = {
   },
 
   async activarPassword(
-    supabase: SupabaseClient,
+    supabase: AppSupabaseClient,
     params: { password: string }
   ) {
     const { error: errorUpdate } = await supabase.auth.updateUser({

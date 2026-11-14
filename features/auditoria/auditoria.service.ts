@@ -1,4 +1,4 @@
-import { SupabaseClient } from '@supabase/supabase-js'
+import type { AppSupabaseClient } from '@/lib/supabase/types'
 import { DomainError } from '@/lib/errors'
 import {
   ListAuditoriaInput,
@@ -8,7 +8,7 @@ import {
 
 export const auditoriaService = {
   async listAuditoria(
-    supabase: SupabaseClient,
+    supabase: AppSupabaseClient,
     input: ListAuditoriaInput = { pagina: 1, limite: 10 }
   ): Promise<PaginatedAuditoriaResult> {
     const pagina = input.pagina ?? 1

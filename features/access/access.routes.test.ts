@@ -1,89 +1,47 @@
 import { describe, it, expect } from 'vitest'
+import type { AccessRequest } from './access.schemas'
 import { routes } from './access.routes'
 import { accessService } from './access.service'
 
+const evaluar = (req: Omit<AccessRequest, 'pathname'>, pathname = '/') =>
+  accessService.evaluateRequest({ pathname, ...req })
+
 describe('access.routes', () => {
   it('define / como ruta pública universal', () => {
-    const policy = routes['/']
-
-    expect(policy).toBeDefined()
-    expect(policy.type).toBe('public')
-    expect(policy.roles).toBeUndefined()
-    expect(policy.rewrites).toBeUndefined()
+    expect(routes['/']).toEqual({ type: 'public' })
   })
 
   it('permite acceso libre a / para usuarios no autenticados (anónimos)', () => {
-    const decision = accessService.evaluateRequest({
-      pathname: '/',
-      isAuthenticated: false,
-      role: null,
-    })
-
-    expect(decision).toEqual({
-      action: 'allow',
-    })
+    expect(evaluar({ isAuthenticated: false, role: null })).toEqual({ action: 'allow' })
   })
 
-  it('permite acceso libre a / para cualquier usuario autenticado sin importar su rol', () => {
-    const roles = ['SUPERADMINISTRADOR', 'ADMINISTRATIVO', 'EDUCADOR', 'ESTUDIANTE'] as const
-
-    for (const role of roles) {
-      const decision = accessService.evaluateRequest({
-        pathname: '/',
-        isAuthenticated: true,
-        role,
-      })
-
-      expect(decision).toEqual({
-        action: 'allow',
-      })
+  it.each(['SUPERADMINISTRADOR', 'ADMINISTRATIVO', 'EDUCADOR', 'ESTUDIANTE'] as const)(
+    'permite acceso libre a / para el rol %s',
+    (role) => {
+      expect(evaluar({ isAuthenticated: true, role })).toEqual({ action: 'allow' })
     }
-  })
+  )
 
-  it('permite acceso a / incluso si el usuario autenticado tiene roles inválidos o corruptos', () => {
-    const rolesInvalidos = ['HACKER', '', null, undefined]
-
-    for (const role of rolesInvalidos) {
-      const decision = accessService.evaluateRequest({
-        pathname: '/',
-        isAuthenticated: true,
-        role,
-      })
-
-      expect(decision).toEqual({
-        action: 'allow',
-      })
+  it.each(['HACKER', '', null, undefined])(
+    'permite acceso a / incluso si el usuario autenticado tiene rol inválido (%s)',
+    (role) => {
+      expect(evaluar({ isAuthenticated: true, role })).toEqual({ action: 'allow' })
     }
-  })
+  )
 
   it('permite acceso a / incluso si el usuario tiene primerIngreso: true (la landing no se bloquea)', () => {
-    const decision = accessService.evaluateRequest({
-      pathname: '/',
-      isAuthenticated: true,
-      role: 'EDUCADOR',
-      primerIngreso: true,
-    })
-
-    expect(decision).toEqual({
+    expect(evaluar({ isAuthenticated: true, role: 'EDUCADOR', primerIngreso: true })).toEqual({
       action: 'allow',
     })
   })
 
-  it('no confunde rutas similares o subrutas inexistentes (ej: //, /home, /index) con la ruta raíz pública', () => {
-    const rutasNoPublicas = ['/home', '/index', '/raiz']
-
-    for (const pathname of rutasNoPublicas) {
-      const anon = accessService.evaluateRequest({
-        pathname,
-        isAuthenticated: false,
-        role: null,
-      })
-
-      // Cualquier otra ruta no registrada aplica Default Deny y redirige al login
-      expect(anon).toEqual({
+  it.each(['/home', '/index', '/raiz'])(
+    'no confunde la ruta no registrada %s con / y aplica Default Deny hacia /login',
+    (pathname) => {
+      expect(evaluar({ isAuthenticated: false, role: null }, pathname)).toEqual({
         action: 'redirect',
         destination: '/login',
       })
     }
-  })
+  )
 })

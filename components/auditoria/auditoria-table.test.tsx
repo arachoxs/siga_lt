@@ -1,7 +1,7 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent } from '@testing-library/react'
-import { AuditoriaTable } from './auditoria-table'
 import { PaginatedAuditoriaResult } from '@/features/auditoria/auditoria.schemas'
+import { AuditoriaTable } from './auditoria-table'
 
 vi.mock('@/features/auditoria/auditoria.actions', () => ({
   listAuditoriaAction: vi.fn(),
@@ -11,7 +11,7 @@ const mockData: PaginatedAuditoriaResult = {
   items: [
     {
       id_auditoria: 1,
-      tabla_afectada: 'usuarios',
+      tabla_afectada: 'usuario',
       operacion: 'UPDATE',
       id_registro: 'user-123',
       datos_previos: { nombre: 'Juan Antiguo' },
@@ -21,11 +21,11 @@ const mockData: PaginatedAuditoriaResult = {
     },
     {
       id_auditoria: 2,
-      tabla_afectada: 'personal',
+      tabla_afectada: 'matricula',
       operacion: 'INSERT',
-      id_registro: 'user-456',
+      id_registro: 'mat-456',
       datos_previos: null,
-      datos_nuevos: { rol: 'EDUCADOR' },
+      datos_nuevos: { id_grupo: 10 },
       id_autor: null,
       fecha_creacion: '2026-02-16T10:00:00Z',
     },
@@ -37,34 +37,28 @@ const mockData: PaginatedAuditoriaResult = {
 }
 
 describe('AuditoriaTable', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-  })
-
   it('renderiza la lista de eventos de auditoría con sus columnas y badges', () => {
     render(<AuditoriaTable initialData={mockData} />)
 
-    expect(screen.getByText('Historial de Trazabilidad y Cambios')).toBeDefined()
-    expect(screen.getByText('Total: 2 eventos registrados')).toBeDefined()
+    expect(screen.getByText('Historial de Trazabilidad y Cambios')).toBeInTheDocument()
+    expect(screen.getByText('Total: 2 eventos registrados')).toBeInTheDocument()
 
-    // Headers
-    expect(screen.getByRole('columnheader', { name: /fecha y hora/i })).toBeDefined()
-    expect(screen.getByRole('columnheader', { name: /operación/i })).toBeDefined()
-    expect(screen.getByRole('columnheader', { name: /tabla \/ entidad/i })).toBeDefined()
-    expect(screen.getByRole('columnheader', { name: /id registro/i })).toBeDefined()
-    expect(screen.getByRole('columnheader', { name: /autor/i })).toBeDefined()
-    expect(screen.getByRole('columnheader', { name: /acciones/i })).toBeDefined()
+    expect(screen.getByRole('columnheader', { name: /fecha y hora/i })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /operación/i })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /tabla \/ entidad/i })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /id registro/i })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /autor/i })).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: /acciones/i })).toBeInTheDocument()
 
-    // Filas
-    expect(screen.getByText('Modificación')).toBeDefined()
-    expect(screen.getByText('Creación')).toBeDefined()
-    expect(screen.getByText('usuarios')).toBeDefined()
-    expect(screen.getByText('personal')).toBeDefined()
-    expect(screen.getByText('user-123')).toBeDefined()
-    expect(screen.getByText('Sistema / Sin sesión')).toBeDefined()
+    expect(screen.getByText('Modificación')).toBeInTheDocument()
+    expect(screen.getByText('Creación')).toBeInTheDocument()
+    expect(screen.getByText('usuario')).toBeInTheDocument()
+    expect(screen.getByText('matricula')).toBeInTheDocument()
+    expect(screen.getByText('user-123')).toBeInTheDocument()
+    expect(screen.getByText('Sistema / Sin sesión')).toBeInTheDocument()
   })
 
-  it('abre el modal de detalle con formato limpio, sin AI slop y sin (antes)/(después)', () => {
+  it('abre y cierra el modal de detalle mostrando estado previo, estado resultante y metadata', () => {
     render(<AuditoriaTable initialData={mockData} />)
 
     const botonesDetalle = screen.getAllByRole('button', { name: /ver detalle/i })
@@ -72,43 +66,25 @@ describe('AuditoriaTable', () => {
 
     fireEvent.click(botonesDetalle[0])
 
-    // Título limpio
-    expect(screen.getByText('Modificación de registro')).toBeDefined()
+    expect(screen.getByText('Modificación de registro')).toBeInTheDocument()
+    expect(screen.getByText('Estado previo')).toBeInTheDocument()
+    expect(screen.getByText('Estado resultante')).toBeInTheDocument()
 
-    // No debe contener "(Antes vs. Después)" ni "(Antes)" ni "(Después)"
-    expect(screen.queryByText(/antes vs\. después/i)).toBeNull()
-    expect(screen.queryByText(/\(antes\)/i)).toBeNull()
-    expect(screen.queryByText(/\(después\)/i)).toBeNull()
-
-    // Debe contener las etiquetas limpias
-    expect(screen.getByText('Estado previo')).toBeDefined()
-    expect(screen.getByText('Estado resultante')).toBeDefined()
-
-    // No debe contener la frase AI slop "Inspección de la entidad..."
-    expect(screen.queryByText(/inspección de la entidad/i)).toBeNull()
-
-    // Metadata visible en tags
-    expect(screen.getAllByText('usuarios')).toHaveLength(2) // 1 en tabla, 1 en modal
+    expect(screen.getAllByText('usuario')).toHaveLength(2)
     expect(screen.getAllByText(/user-123/i)).toHaveLength(2)
 
-    // Botón cerrar responsivo funciona
-    const botonCerrar = screen.getByRole('button', { name: /cerrar/i })
-    fireEvent.click(botonCerrar)
+    fireEvent.click(screen.getByRole('button', { name: /cerrar/i }))
 
-    expect(screen.queryByText('Modificación de registro')).toBeNull()
+    expect(screen.queryByText('Modificación de registro')).not.toBeInTheDocument()
   })
 
   it('muestra estado vacío cuando no existen registros de auditoría', () => {
-    const emptyData: PaginatedAuditoriaResult = {
-      items: [],
-      total: 0,
-      pagina: 1,
-      limite: 10,
-      totalPaginas: 0,
-    }
+    render(
+      <AuditoriaTable
+        initialData={{ items: [], total: 0, pagina: 1, limite: 10, totalPaginas: 0 }}
+      />
+    )
 
-    render(<AuditoriaTable initialData={emptyData} />)
-
-    expect(screen.getByText(/no hay eventos de auditoría/i)).toBeDefined()
+    expect(screen.getByText(/no hay eventos de auditoría/i)).toBeInTheDocument()
   })
 })

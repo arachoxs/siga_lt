@@ -476,6 +476,7 @@ export type Database = {
       }
     }
     Functions: {
+      completar_activacion_cuenta: { Args: never; Returns: undefined }
       current_user_role: { Args: never; Returns: string }
       is_educador: { Args: never; Returns: boolean }
       is_estudiante: { Args: never; Returns: boolean }

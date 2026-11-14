@@ -1,197 +1,101 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { NextRequest, NextResponse } from "next/server";
-import { type SupabaseClient, type User } from "@supabase/supabase-js";
-import { proxy } from "./proxy";
-import { updateSession } from "@/lib/supabase/middleware";
-import { accessService } from "@/features/access/access.service";
-import { AccessDecision } from "@/features/access/access.schemas";
+import { describe, it, expect, vi } from 'vitest'
+import { NextRequest } from 'next/server'
+import { createServerClient } from '@supabase/ssr'
+import { setupActionTest, type SetupActionTestOptions } from '@/test/action-harness'
+import { proxy } from './proxy'
 
-const baseUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const TEST_ORIGIN = 'http://localhost:3000'
 
-vi.mock("@/lib/supabase/middleware", () => ({
-  updateSession: vi.fn(),
-}));
+function setupProxySession(
+  session: SetupActionTestOptions['session'],
+  cookies: Record<string, string> = {}
+) {
+  const fake = setupActionTest({ session })
+  const cookieList = Object.entries(cookies).map(([name, value]) => ({ name, value, options: {} }))
 
-vi.mock("@/features/access/access.service", () => ({
-  accessService: {
-    evaluateRequest: vi.fn(),
-    esUsuarioActivo: vi.fn(),
-  },
-}));
-
-interface MockSessionConfig {
-  user?: Partial<User> | null;
-  role?: string | null;
-  cookies?: Record<string, string>;
-  estaActivo?: boolean;
-}
-
-function mockEntorno(config: MockSessionConfig = {}) {
-  const fakeResponse = NextResponse.next();
-  if (config.cookies) {
-    Object.entries(config.cookies).forEach(([key, value]) => {
-      fakeResponse.cookies.set(key, value);
-    });
+  if (cookieList.length > 0) {
+    vi.mocked(createServerClient).mockImplementationOnce((_url, _key, clientOptions) => {
+      const setAll = clientOptions?.cookies?.setAll
+      const originalGetUser = fake.client.auth.getUser.bind(fake.client.auth)
+      return {
+        ...fake.client,
+        auth: {
+          ...fake.client.auth,
+          getUser: async () => {
+            if (setAll) await setAll(cookieList, {})
+            return originalGetUser()
+          },
+        },
+      } as unknown as ReturnType<typeof createServerClient>
+    })
   }
 
-  const mockSignOut = vi.fn().mockResolvedValue({ error: null });
-  const mockSupabase = {
-    auth: { signOut: mockSignOut },
-  } as unknown as SupabaseClient;
-
-  const user =
-    config.user === null
-      ? null
-      : ({
-          id: config.user?.id ?? "user-1",
-          app_metadata: {
-            rol: config.role ?? "SUPERADMINISTRADOR",
-            activo: config.estaActivo ?? true,
-            ...config.user?.app_metadata,
-          },
-          ...config.user,
-        } as unknown as User);
-
-  vi.mocked(updateSession).mockResolvedValue({
-    user,
-    response: fakeResponse,
-    supabase: mockSupabase,
-  });
-
-  vi.mocked(accessService.esUsuarioActivo).mockReturnValue(
-    config.estaActivo ?? true,
-  );
-
-  return {
-    mockSupabase,
-    mockSignOut,
-    fakeResponse,
-  };
+  return fake
 }
 
-function mockDecision(decision: AccessDecision) {
-  vi.mocked(accessService.evaluateRequest).mockReturnValue(decision);
-}
+describe('proxy (root orchestrator)', () => {
+  it('extrae usuario y rol de updateSession y permite acceso retornando la respuesta de sesión', async () => {
+    setupProxySession(
+      { id: 'user-123', rol: 'SUPERADMINISTRADOR' },
+      { 'test-cookie': 'test-value' }
+    )
 
-describe("proxy (root orchestrator)", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
+    const result = await proxy(new NextRequest(new URL('/', TEST_ORIGIN)))
 
-  it("extrae usuario y rol de updateSession y permite acceso retornando la respuesta de sesión", async () => {
-    mockEntorno({
-      user: { id: "user-123" },
-      role: "SUPERADMINISTRADOR",
-      cookies: { "test-cookie": "test-value" },
-    });
-    mockDecision({ action: "allow" });
+    expect(result.status).toBe(200)
+    expect(result.headers.get('x-middleware-rewrite')).toBeNull()
+    expect(result.cookies.get('test-cookie')?.value).toBe('test-value')
+  })
 
-    const request = new NextRequest(new URL("/", baseUrl));
-    const result = await proxy(request);
+  it('aplica redirect preservando cookies y limpiando searchParams cuando el usuario no está autenticado', async () => {
+    setupProxySession(null, { 'session-token': 'abc-123' })
 
-    expect(accessService.evaluateRequest).toHaveBeenCalledWith({
-      pathname: "/",
-      isAuthenticated: true,
-      role: "SUPERADMINISTRADOR",
-      primerIngreso: false,
-    });
-    expect(result.status).toBe(200);
-    expect(result.headers.get("x-middleware-rewrite")).toBeNull();
-    expect(result.cookies.get("test-cookie")?.value).toBe("test-value");
-  });
+    const result = await proxy(new NextRequest(new URL('/panel?filtro=activos', TEST_ORIGIN)))
 
-  it("aplica redirect preservando cookies cuando accessService retorna redirect", async () => {
-    mockEntorno({
-      user: null,
-      cookies: { "session-token": "abc-123" },
-    });
-    mockDecision({ action: "redirect", destination: "/login" });
+    expect(result.status).toBe(307)
+    expect(result.headers.get('location')).toBe(`${TEST_ORIGIN}/login`)
+    expect(result.cookies.get('session-token')?.value).toBe('abc-123')
+  })
 
-    const request = new NextRequest(
-      new URL("/panel?filtro=activos", baseUrl),
-    );
-    const result = await proxy(request);
+  it('aplica rewrite preservando cookies cuando el usuario accede a su panel', async () => {
+    setupProxySession(
+      { id: 'admin-1', rol: 'SUPERADMINISTRADOR' },
+      { 'session-token': 'admin-token' }
+    )
 
-    expect(accessService.evaluateRequest).toHaveBeenCalledWith({
-      pathname: "/panel",
-      isAuthenticated: false,
-      role: null,
-      primerIngreso: false,
-    });
-    expect(result.status).toBe(307);
-    expect(result.headers.get("location")).toBe(`${baseUrl}/login`);
-    expect(result.cookies.get("session-token")?.value).toBe("abc-123");
-  });
+    const result = await proxy(new NextRequest(new URL('/panel', TEST_ORIGIN)))
 
-  it("aplica rewrite preservando cookies cuando accessService retorna rewrite", async () => {
-    mockEntorno({
-      user: { id: "admin-1" },
-      role: "SUPERADMINISTRADOR",
-      cookies: { "session-token": "admin-token" },
-    });
-    mockDecision({ action: "rewrite", destination: "/panel-admin" });
+    expect(result.headers.get('x-middleware-rewrite')).toBe(`${TEST_ORIGIN}/panel-admin`)
+    expect(result.cookies.get('session-token')?.value).toBe('admin-token')
+  })
 
-    const request = new NextRequest(new URL("/panel", baseUrl));
-    const result = await proxy(request);
+  it('invalida la sesión activa y revoca el acceso si el usuario en sesión tiene app_metadata.activo en false', async () => {
+    const fake = setupProxySession(
+      { id: 'admin-inactivo-id', rol: 'ADMINISTRATIVO', activo: false },
+      { 'session-token': 'admin-inactivo' }
+    )
 
-    expect(result.headers.get("x-middleware-rewrite")).toBe(
-      `${baseUrl}/panel-admin`,
-    );
-    expect(result.cookies.get("session-token")?.value).toBe("admin-token");
-  });
+    const result = await proxy(new NextRequest(new URL('/panel', TEST_ORIGIN)))
 
-  it("invalida la sesión activa y revoca el acceso si el usuario en sesión tiene app_metadata.activo en false", async () => {
-    const { mockSignOut } = mockEntorno({
-      user: {
-        id: "admin-inactivo-id",
-        app_metadata: { rol: "ADMINISTRATIVO", activo: false },
-      },
-      role: "ADMINISTRATIVO",
-      cookies: { "session-token": "admin-inactivo" },
-      estaActivo: false,
-    });
-    mockDecision({ action: "redirect", destination: "/login" });
+    expect(result.status).toBe(307)
+    expect(result.headers.get('location')).toBe(`${TEST_ORIGIN}/login`)
+    expect(result.cookies.get('session-token')?.value).toBe('admin-inactivo')
 
-    const request = new NextRequest(new URL("/panel", baseUrl));
-    const result = await proxy(request);
+    const { data } = await fake.client.auth.getUser()
+    expect(data.user).toBeNull()
+  })
 
-    expect(accessService.esUsuarioActivo).toHaveBeenCalledWith(
-      expect.objectContaining({
-        id: "admin-inactivo-id",
-        app_metadata: expect.objectContaining({ activo: false }),
-      }),
-    );
-    expect(mockSignOut).toHaveBeenCalled();
-    expect(accessService.evaluateRequest).toHaveBeenCalledWith({
-      pathname: "/panel",
-      isAuthenticated: false,
-      role: null,
-      primerIngreso: false,
-    });
-    expect(result.status).toBe(307);
-    expect(result.headers.get("location")).toBe(`${baseUrl}/login`);
-  });
+  it('redirige a /activar-cuenta cuando app_metadata.primer_ingreso es true', async () => {
+    setupProxySession({
+      id: 'usuario-invitado',
+      rol: 'EDUCADOR',
+      activo: true,
+      primer_ingreso: true,
+    })
 
-  it("propaga primerIngreso: true a evaluateRequest cuando app_metadata.primer_ingreso es true", async () => {
-    mockEntorno({
-      user: {
-        id: "usuario-invitado",
-        app_metadata: { rol: "EDUCADOR", activo: true, primer_ingreso: true },
-      },
-      role: "EDUCADOR",
-    });
-    mockDecision({ action: "redirect", destination: "/activar-cuenta" });
+    const result = await proxy(new NextRequest(new URL('/panel', TEST_ORIGIN)))
 
-    const request = new NextRequest(new URL("/panel", baseUrl));
-    const result = await proxy(request);
-
-    expect(accessService.evaluateRequest).toHaveBeenCalledWith({
-      pathname: "/panel",
-      isAuthenticated: true,
-      role: "EDUCADOR",
-      primerIngreso: true,
-    });
-    expect(result.status).toBe(307);
-    expect(result.headers.get("location")).toBe(`${baseUrl}/activar-cuenta`);
-  });
-});
+    expect(result.status).toBe(307)
+    expect(result.headers.get('location')).toBe(`${TEST_ORIGIN}/activar-cuenta`)
+  })
+})

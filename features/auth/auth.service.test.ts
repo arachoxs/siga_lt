@@ -1,127 +1,84 @@
-import { describe, it, expect, vi } from 'vitest'
-import { authService } from './auth.service'
+import { describe, it, expect } from 'vitest'
+import { createFakeSupabase } from '@/test/supabase-fake'
 import { DomainError } from '@/lib/errors'
-import { type SupabaseClient, type User } from '@supabase/supabase-js'
-
-interface MockSupabaseAuthOptions {
-  user?: Partial<User> | null
-  session?: Record<string, unknown> | null
-  errorVerifyOtp?: { message: string } | null
-}
-
-function mockSupabase(options: MockSupabaseAuthOptions = {}) {
-  const errorVerifyOtp = options.errorVerifyOtp ?? null
-  const session = options.session !== undefined ? options.session : (errorVerifyOtp ? null : { access_token: 'jwt-valido' })
-  const user = options.user !== undefined ? options.user : (errorVerifyOtp ? null : {
-    id: 'usr-1',
-    email: 'colaborador@siga.edu.co',
-    app_metadata: { rol: 'EDUCADOR', activo: true, primer_ingreso: true },
-  })
-
-  const mockVerifyOtp = vi.fn().mockImplementation(async () => {
-    if (errorVerifyOtp) {
-      return { data: { session: null, user: null }, error: errorVerifyOtp }
-    }
-    return { data: { session, user }, error: null }
-  })
-
-  const mockSignOut = vi.fn().mockResolvedValue({ error: null })
-
-  const client = {
-    auth: {
-      verifyOtp: mockVerifyOtp,
-      signOut: mockSignOut,
-    },
-  } as unknown as SupabaseClient
-
-  return {
-    client,
-    mockVerifyOtp,
-    mockSignOut,
-  }
-}
+import { authService } from './auth.service'
 
 describe('authService.verifyOtp', () => {
   it('verifica exitosamente el token_hash de invitación y retorna el usuario activo', async () => {
-    const usuarioEsperado = {
-      id: 'usr-invitado',
-      email: 'nuevo@siga.edu.co',
-      app_metadata: { rol: 'EDUCADOR', activo: true, primer_ingreso: true },
-    } as unknown as User
+    const fake = createFakeSupabase({
+      authUsers: [
+        {
+          id: 'usr-invitado',
+          email: 'nuevo@siga.edu.co',
+          otpToken: 'hash_valido_123',
+          rol: 'EDUCADOR',
+          activo: true,
+          primer_ingreso: true,
+        },
+      ],
+    })
 
-    const { client, mockVerifyOtp } = mockSupabase({ user: usuarioEsperado })
-
-    const user = await authService.verifyOtp(client, {
+    const user = await authService.verifyOtp(fake.client, {
       token_hash: 'hash_valido_123',
       type: 'invite',
     })
 
-    expect(user).toEqual(usuarioEsperado)
-    expect(mockVerifyOtp).toHaveBeenCalledWith({
-      token_hash: 'hash_valido_123',
-      type: 'invite',
+    expect(user.id).toBe('usr-invitado')
+    expect(user.email).toBe('nuevo@siga.edu.co')
+    expect(user.app_metadata).toMatchObject({
+      rol: 'EDUCADOR',
+      activo: true,
+      primer_ingreso: true,
     })
   })
 
-  it('lanza DomainError con INVALID_TOKEN si el token_hash es inválido o Supabase retorna error', async () => {
-    const { client, mockVerifyOtp } = mockSupabase({
-      errorVerifyOtp: { message: 'Token has expired or is invalid' },
+  it('lanza DomainError con INVALID_TOKEN si el token_hash es inválido o expirado', async () => {
+    const fake = createFakeSupabase({
+      authUsers: [{ id: 'usr-1', otpToken: 'hash_valido' }],
     })
 
-    try {
-      await authService.verifyOtp(client, {
-        token_hash: 'hash_expirado',
-        type: 'invite',
-      })
-      expect.fail('Debería haber lanzado un DomainError')
-    } catch (error) {
-      expect(error).toBeInstanceOf(DomainError)
-      if (error instanceof DomainError) {
-        expect(error.code).toBe('INVALID_TOKEN')
-      }
-    }
+    const rechazo = authService.verifyOtp(fake.client, { token_hash: 'hash_expirado', type: 'invite' })
+    await expect(rechazo).rejects.toThrow(DomainError)
+    await expect(rechazo).rejects.toMatchObject({ code: 'INVALID_TOKEN' })
 
-    expect(mockVerifyOtp).toHaveBeenCalledWith({
-      token_hash: 'hash_expirado',
-      type: 'invite',
-    })
+    const { data } = await fake.client.auth.getUser()
+    expect(data.user).toBeNull()
   })
 
-  it('lanza DomainError si token_hash está vacío o no es un string válido', async () => {
-    const { client, mockVerifyOtp } = mockSupabase()
+  it('lanza DomainError con INVALID_TOKEN si token_hash está vacío o en blanco', async () => {
+    const fake = createFakeSupabase({
+      authUsers: [{ id: 'usr-1', otpToken: '' }],
+    })
 
-    await expect(
-      authService.verifyOtp(client, { token_hash: '', type: 'invite' })
-    ).rejects.toThrowError(DomainError)
+    const vacio = authService.verifyOtp(fake.client, { token_hash: '', type: 'invite' })
+    await expect(vacio).rejects.toThrow(DomainError)
+    await expect(vacio).rejects.toMatchObject({ code: 'INVALID_TOKEN' })
 
-    await expect(
-      authService.verifyOtp(client, { token_hash: '   ', type: 'invite' })
-    ).rejects.toThrowError(DomainError)
+    const espacios = authService.verifyOtp(fake.client, { token_hash: '   ', type: 'invite' })
+    await expect(espacios).rejects.toThrow(DomainError)
+    await expect(espacios).rejects.toMatchObject({ code: 'INVALID_TOKEN' })
 
-    expect(mockVerifyOtp).not.toHaveBeenCalled()
+    const { data } = await fake.client.auth.getUser()
+    expect(data.user).toBeNull()
   })
 
   it('lanza DomainError con ACCOUNT_INACTIVE y cierra la sesión si el usuario está inactivo', async () => {
-    const { client, mockSignOut } = mockSupabase({
-      user: {
-        id: 'usr-inactivo',
-        app_metadata: { rol: 'EDUCADOR', activo: false },
-      } as unknown as User,
+    const fake = createFakeSupabase({
+      authUsers: [
+        {
+          id: 'usr-inactivo',
+          otpToken: 'hash_inactivo',
+          rol: 'EDUCADOR',
+          activo: false,
+        },
+      ],
     })
 
-    try {
-      await authService.verifyOtp(client, {
-        token_hash: 'hash_inactivo',
-        type: 'invite',
-      })
-      expect.fail('Debería haber lanzado DomainError')
-    } catch (error) {
-      expect(error).toBeInstanceOf(DomainError)
-      if (error instanceof DomainError) {
-        expect(error.code).toBe('ACCOUNT_INACTIVE')
-      }
-    }
+    const rechazo = authService.verifyOtp(fake.client, { token_hash: 'hash_inactivo', type: 'invite' })
+    await expect(rechazo).rejects.toThrow(DomainError)
+    await expect(rechazo).rejects.toMatchObject({ code: 'ACCOUNT_INACTIVE' })
 
-    expect(mockSignOut).toHaveBeenCalled()
+    const { data } = await fake.client.auth.getUser()
+    expect(data.user).toBeNull()
   })
 })

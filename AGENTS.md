@@ -10,7 +10,7 @@ Para el contexto general del negocio, alcance, roles, reglas y límites del proy
 - **Estilos y Componentes:** Tailwind CSS v4, shadcn UI, react-aria-components.
 - **Base de Datos y Auth:** Supabase (`@supabase/ssr`, `@supabase/supabase-js`), PostgreSQL con RLS en `supabase/migrations/`.
 - **Validación:** Zod.
-- **Testing:** Vitest con entorno JSDOM.
+- **Testing:** Vitest 5 (`frontend` en JSDOM + `@testing-library/jest-dom`, `backend` en Node) y `@electric-sql/pglite` (PostgreSQL WASM en memoria para SQL/RLS sin Docker).
 
 ---
 
@@ -48,7 +48,7 @@ Las operaciones de backend se organizan bajo `features/` separando responsabilid
   - Políticas de acceso locales (`RoutePolicy`) exclusivas de la feature.
 - **`<modulo>.service.ts`:**
   - Casos de uso y reglas de negocio puras.
-  - Recibe el cliente de Supabase inyectado como parámetro (o agnóstico de dependencias web).
+  - Recibe el cliente de Supabase tipado con `AppSupabaseClient` (`lib/supabase/types.ts`).
   - Cero dependencias de Next.js (`cookies`, `FormData`, `redirect`).
   - Lanza `DomainError` ante fallos de autenticación o reglas de negocio.
 - **`<modulo>.actions.ts`:**
@@ -63,7 +63,7 @@ Las operaciones de backend se organizan bajo `features/` separando responsabilid
 - **`lib/routes/`**: Generador en build time (`routes.generator.ts`). Escanea `features/**/*.routes.ts` y genera `routes.generated.ts` unificando `ROUTE_POLICIES`.
 - **`features/access/`**: Lógica de enrutamiento pura y desacoplada de Next.js.
   - `access.schemas.ts`: `RolUsuario`, `AccessRequest`, `AccessDecision` (`allow`, `redirect`, `rewrite`), guardia `esRolUsuario` y re-export de `ROUTE_POLICIES`. Default Deny en rutas privadas.
-  - `access.service.ts`: `evaluateRequest(req)` función pura sin dependencias web/DB.
+  - `access.service.ts`: lógica pura sin dependencias web/DB (`evaluateRequest`, `esUsuarioActivo`, `verificarRol`).
 - **`proxy.ts` (raíz)**: Orquestador Next.js. Conecta Supabase con `accessService`, propaga cookies refrescadas, limpia `searchParams` en `redirect` y los preserva en `rewrite`.
 - **`lib/supabase/middleware.ts`**: Adaptador exclusivo de infraestructura. Refresca sesión con `supabase.auth.getUser()`, gestiona cookies y retorna `{ user, response }`. Cero lógica de negocio.
 
@@ -72,24 +72,40 @@ Las operaciones de backend se organizan bajo `features/` separando responsabilid
 ## 5. Clientes Supabase (`lib/supabase/`)
 - `client.ts`: Navegador (`createBrowserClient`).
 - `server.ts`: Servidor con cookies (`createServerClient`).
+- `admin.ts`: Cliente elevado con `service_role` (`createAdminClient`).
 - `middleware.ts`: Adaptador de sesión HTTP para el middleware.
+- `database.types.ts`: Archivo 100% autogenerado por `pnpm codegen:types`; prohibido agregar tipos manuales propios aquí.
+- `types.ts`: Alias `AppSupabaseClient = SupabaseClient<Database>` (separado de `database.types.ts` para no perderse al regenerar tipos).
 
 ---
 
 ## 6. Pruebas y Metodología (TDD)
 - **Un archivo de pruebas por slice:** `<modulo>.actions.test.ts` / `<modulo>.service.test.ts` valida el comportamiento público de la unidad al nivel más alto práctico.
 - **Ciclo TDD:** Test en rojo comprobado → Código mínimo → Test en verde comprobado.
-- **Principio de Caja Negra:** Los tests solo interactúan a través de la interfaz pública (inputs/outputs observables). Prohibido acoplar tests a detalles o estructuras internas (Sets, variables privadas, algoritmos). Si la implementación interna cambia sin alterar el contrato público, el test no debe romperse.
+- **Principio de Caja Negra:** Los tests solo interactúan a través de la interfaz pública (inputs/outputs y estado observable). Prohibido espiar consultas internas del SDK (`toHaveBeenCalled` sobre `.from/.select`) o acoplar tests a frases literales completas propensas a cambios de redacción (preferir `DomainError.code`, palabras clave con `stringMatching` y estados ARIA como `toBeInvalid()`).
 - **Valores esperados independientes:** El valor esperado proviene de la especificación o criterio de aceptación, nunca calculado con la misma lógica del código bajo prueba.
+- **Comandos de ejecución:**
+  - `pnpm test`: Suite completa de aplicación (`backend` + `frontend`, excluye `supabase/tests/**`).
+  - `pnpm test:back`: Solo proyecto `backend` (ideal para TDD rápido de acciones, servicios, rutas y schemas).
+  - `pnpm test:ui`: Solo proyecto `frontend` (componentes React en JSDOM).
+  - `pnpm test:db`: Suite SQL/triggers/RLS sobre PGlite (`vitest.db.config.mts`, corre en CI y al modificar migraciones o políticas SQL).
+- **Frontera de mocks e infraestructura (`test/`):**
+  - `vitest.config.mts` limpia mocks (`clearMocks`) y variables de entorno (`unstubEnvs`) automáticamente; no agregar `beforeEach(() => vi.clearAllMocks())`.
+  - **`test/setup.backend.ts`:** Mockea únicamente librerías/SDKs externos (`@supabase/ssr`, `@supabase/supabase-js`, `next/headers`, `next/navigation`) para que `safe-action.ts`, `proxy.ts` y `lib/supabase/*` corran reales. Prohibido declarar `vi.mock` sobre `@/lib/supabase/*` o `next/navigation` en los tests.
+  - **Actions (`*.actions.test.ts`):** Usar `setupActionTest({ session, seed, authUsers, rpcs })` y `expectRedirect(promise, destination)` (`test/action-harness.ts`), respaldados por `createFakeSupabase` (`test/supabase-fake.ts`, `seed` tipado contra `Database`, simulación de fallos con `fake.failOnce(...)` y verificación de mutaciones por estado en `fake.db` / `fake.auth`).
+  - **Schemas y Rutas (`*.schemas.test.ts`, `*.routes.test.ts`):** Usar tablas `it.each`, helpers locales de evaluación de ruta y `expectFieldError(schema, input, field)` (`test/zod-helper.ts`).
+  - **UI (`*.test.tsx`):** Usar matchers de `@testing-library/jest-dom` (`toBeInTheDocument`, `toBeInvalid`, `toBeDisabled`, `toHaveValue`) y `role="alert"`. `test/setup.frontend.ts` provee un stub global ligero para `@phosphor-icons/react` y `vitest.config.mts` pre-empaqueta dependencias pesadas (`react-aria-components`, React) vía `deps.optimizer.client`.
+- **Guardián SQL sin Docker (`supabase/tests/`):**
+  - `supabase/tests/database.test.ts` y `pglite-harness.ts` levantan PostgreSQL real en WASM aplicando `supabase/migrations/*.sql` y verificando constraints, vistas, triggers, RPCs y políticas RLS por rol usando `withRollback`, `seedAuthAndProfile`, `authenticateAs` y `expectSqlError` (con `SAVEPOINT` para no abortar la transacción).
 
 ---
 
-## 7. Esquemas Compartidos y Paginación (`lib/schemas/`)
+## 7. Esquemas Compartidos (`lib/schemas/`)
 - **`lib/schemas/pagination.schemas.ts`**:
-  - `paginationParamsSchema`: Esquema Zod estándar para solicitudes paginadas (`pagina >= 1` con valor por defecto `1`, `limite` entre 1 y 100 con valor por defecto `10`, con coacción numérica automática desde `searchParams` o formularios).
-  - `PaginationParams`: Tipo TypeScript inferido de los parámetros de paginación (`z.infer<typeof paginationParamsSchema>`).
-  - `PaginatedResult<T>`: Interfaz genérica para el contrato de respuestas paginadas (`items: T[]`, `total: number`, `pagina: number`, `limite: number`, `totalPaginas: number`).
-  - **Regla DRY:** Todas las Server Actions, servicios y tablas que consulten colecciones paginadas (como `personal`, `auditoria`, etc.) deben reutilizar o extender este esquema base (`paginationParamsSchema.extend({ ... })`) para mantener contratos de paginación homogéneos.
+  - `paginationParamsSchema`: Esquema Zod estándar para solicitudes paginadas (`pagina >= 1` por defecto `1`, `limite` entre 1 y 100 por defecto `10`, con coacción numérica desde `searchParams` o formularios), `PaginationParams` y `PaginatedResult<T>`.
+  - **Regla DRY:** Todas las Server Actions, servicios y tablas paginadas deben reutilizar o extender `paginationParamsSchema.extend({ ... })`.
+- **`lib/schemas/usuario.schemas.ts`**: `perfilBaseSchema` compartido para datos personales e identidad (reutilizable entre vinculación de personal e inscripción de estudiantes).
+- **`lib/schemas/geografia.schemas.ts`**: `paisSchema`, `municipioColombiaSchema` y catálogo `DEPARTAMENTOS_COLOMBIA`.
 
 
 <!-- BEGIN:nextjs-agent-rules -->

@@ -44,5 +44,8 @@ jobs:
       - name: 7. Pruebas BDD y unitarias (Vitest)
         run: pnpm test
 
-      - name: 8. Compilación de producción (Next.js Build)
+      - name: 8. Pruebas de esquema SQL, triggers y RLS (PGlite)
+        run: pnpm test:db
+
+      - name: 9. Compilación de producción (Next.js Build)
         run: pnpm build
