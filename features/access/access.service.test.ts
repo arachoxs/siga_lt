@@ -30,6 +30,60 @@ describe('accessService.evaluateRequest - Onboarding transversal', () => {
   )
 })
 
+describe('accessService.evaluateRequest - Default Deny y destinos internos', () => {
+  it('redirige a /panel cuando un usuario autenticado accede a una ruta no registrada', () => {
+    expect(
+      accessService.evaluateRequest({
+        pathname: '/ruta-inexistente',
+        isAuthenticated: true,
+        role: 'EDUCADOR',
+      })
+    ).toEqual({ action: 'redirect', destination: '/panel' })
+  })
+
+  it('redirige a /login cuando un usuario no autenticado intenta acceder a un destino interno', () => {
+    expect(
+      accessService.evaluateRequest({
+        pathname: '/panel-admin/personal',
+        isAuthenticated: false,
+        role: null,
+      })
+    ).toEqual({ action: 'redirect', destination: '/login' })
+  })
+
+  it('redirige a /activar-cuenta cuando un usuario con primerIngreso: true intenta acceder a un destino interno', () => {
+    expect(
+      accessService.evaluateRequest({
+        pathname: '/panel-admin/personal',
+        isAuthenticated: true,
+        role: 'SUPERADMINISTRADOR',
+        primerIngreso: true,
+      })
+    ).toEqual({ action: 'redirect', destination: '/activar-cuenta' })
+  })
+
+  it.each(['SUPERADMINISTRADOR', 'ADMINISTRATIVO', 'EDUCADOR', 'ESTUDIANTE', null])(
+    'redirige a /panel cuando un usuario autenticado (rol %s) navega directamente a un destino interno',
+    (role) => {
+      expect(
+        accessService.evaluateRequest({
+          pathname: '/panel-admin/personal',
+          isAuthenticated: true,
+          role,
+        })
+      ).toEqual({ action: 'redirect', destination: '/panel' })
+
+      expect(
+        accessService.evaluateRequest({
+          pathname: '/panel-admin',
+          isAuthenticated: true,
+          role,
+        })
+      ).toEqual({ action: 'redirect', destination: '/panel' })
+    }
+  )
+})
+
 describe('accessService.esUsuarioActivo', () => {
   it('retorna true exclusivamente si app_metadata.activo es true', () => {
     expect(accessService.esUsuarioActivo({ app_metadata: { activo: true } })).toBe(true)

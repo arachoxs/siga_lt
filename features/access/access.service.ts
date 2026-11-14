@@ -8,6 +8,11 @@ import {
   UsuarioConMetadata,
 } from './access.schemas'
 
+// Destinos internos de reescritura: nunca deben ser accesibles directamente por URL
+const INTERNAL_REWRITE_TARGETS = new Set(
+  Object.values(ROUTE_POLICIES).flatMap((policy) => Object.values(policy.rewrites ?? {}))
+)
+
 // Servicio puro de evaluación de acceso: cero dependencias de Next.js y Supabase
 export const accessService = {
   evaluateRequest(req: AccessRequest): AccessDecision {
@@ -46,17 +51,31 @@ export const accessService = {
       return { action: 'redirect', destination: '/' }
     }
 
-    const rolValido = esRolUsuario(req.role) ? req.role : null
-
-    // 4. Verificar permisos específicos por rol en rutas restringidas
-    if (policy?.roles && (!rolValido || !policy.roles.includes(rolValido))) {
+    // 5. Bloquear acceso directo a destinos internos de reescritura (/panel-admin/*, etc.)
+    if (INTERNAL_REWRITE_TARGETS.has(req.pathname)) {
       return { action: 'redirect', destination: '/panel' }
     }
 
-    // 5. Reescritura declarativa según la ruta y el rol
-    const rewriteDestination = rolValido ? policy?.rewrites?.[rolValido] : undefined
-    if (rewriteDestination) {
-      return { action: 'rewrite', destination: rewriteDestination }
+    // 6. Default Deny para usuarios autenticados en rutas no registradas
+    if (!policy) {
+      return req.pathname !== '/panel'
+        ? { action: 'redirect', destination: '/panel' }
+        : { action: 'allow' }
+    }
+
+    const rolValido = esRolUsuario(req.role) ? req.role : null
+
+    // 7. Verificar permisos específicos por rol en rutas restringidas
+    if (policy.roles && (!rolValido || !policy.roles.includes(rolValido))) {
+      return { action: 'redirect', destination: '/panel' }
+    }
+
+    // 8. Reescritura declarativa según la ruta y el rol
+    if (policy.rewrites && rolValido) {
+      const rewriteDestination = policy.rewrites[rolValido]
+      return rewriteDestination
+        ? { action: 'rewrite', destination: rewriteDestination }
+        : { action: 'redirect', destination: '/panel' }
     }
 
     return { action: 'allow' }
