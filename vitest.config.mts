@@ -16,6 +16,19 @@ export default defineConfig({
           environment: 'jsdom',
           setupFiles: ['test/setup.frontend.ts'],
           include: ['**/*.test.tsx'],
+          deps: {
+            optimizer: {
+              client: {
+                enabled: true,
+                include: [
+                  'react',
+                  'react-dom',
+                  'react-aria-components',
+                  '@testing-library/react',
+                ],
+              },
+            },
+          },
         },
       },
       {
