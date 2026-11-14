@@ -422,7 +422,6 @@ export type Database = {
           genero: Database["public"]["Enums"]["tipo_genero"]
           id_usuario: string
           nombre: string
-          nombre_de_usuario: string
           numero_documento: string
           pais_origen: string
           tipo_documento: Database["public"]["Enums"]["tipo_documento_identidad"]
@@ -435,7 +434,6 @@ export type Database = {
           genero: Database["public"]["Enums"]["tipo_genero"]
           id_usuario: string
           nombre: string
-          nombre_de_usuario: string
           numero_documento: string
           pais_origen: string
           tipo_documento: Database["public"]["Enums"]["tipo_documento_identidad"]
@@ -448,7 +446,6 @@ export type Database = {
           genero?: Database["public"]["Enums"]["tipo_genero"]
           id_usuario?: string
           nombre?: string
-          nombre_de_usuario?: string
           numero_documento?: string
           pais_origen?: string
           tipo_documento?: Database["public"]["Enums"]["tipo_documento_identidad"]
@@ -465,7 +462,6 @@ export type Database = {
           email: string | null
           id_usuario: string | null
           nombre: string | null
-          nombre_de_usuario: string | null
           numero_documento: string | null
           rol: string | null
           tipo_documento:
