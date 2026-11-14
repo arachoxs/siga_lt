@@ -13,6 +13,8 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
+    "test:back": "vitest run --project backend",
+    "test:ui": "vitest run --project frontend",
     "test:db": "vitest run --config vitest.db.config.mts",
     "typecheck": "tsc --noEmit",
     "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
