@@ -32,10 +32,10 @@ describe('Esquema SQL, Vistas, Triggers, RPC y RLS (PGlite)', () => {
         await expectSqlError(
           tx,
           `INSERT INTO public.usuario (
-            id_usuario, nombre_de_usuario, tipo_documento, numero_documento,
+            id_usuario, tipo_documento, numero_documento,
             nombre, apellidos, fecha_nacimiento, genero, pais_origen, ciudad_origen
           ) VALUES (
-            gen_random_uuid(), 'fantasma', 'CC', '999999999',
+            gen_random_uuid(), 'CC', '999999999',
             'Test', 'Invalido', '2000-01-01', 'OTRO', 'Colombia', 'Pereira'
           )`
         )
@@ -50,9 +50,9 @@ describe('Esquema SQL, Vistas, Triggers, RPC y RLS (PGlite)', () => {
         await expectSqlError(
           tx,
           `INSERT INTO public.usuario (
-            id_usuario, nombre_de_usuario, tipo_documento, numero_documento,
+            id_usuario, tipo_documento, numero_documento,
             nombre, apellidos, fecha_nacimiento, genero, pais_origen, ciudad_origen
-          ) VALUES ($1, 'col_sin_ciudad', 'CC', '10881', 'Juan', 'P', '2000-01-01', 'MASCULINO', 'Colombia', NULL)`,
+          ) VALUES ($1, 'CC', '10881', 'Juan', 'P', '2000-01-01', 'MASCULINO', 'Colombia', NULL)`,
           [uidCol],
           /chk_usuario_origen/
         )
@@ -60,12 +60,28 @@ describe('Esquema SQL, Vistas, Triggers, RPC y RLS (PGlite)', () => {
         await expect(
           tx.query(
             `INSERT INTO public.usuario (
-              id_usuario, nombre_de_usuario, tipo_documento, numero_documento,
+              id_usuario, tipo_documento, numero_documento,
               nombre, apellidos, fecha_nacimiento, genero, pais_origen, ciudad_origen
-            ) VALUES ($1, 'ext_valido', 'CE', '10882', 'Jean', 'D', '2000-01-01', 'MASCULINO', 'Francia', NULL)`,
+            ) VALUES ($1, 'CE', '10882', 'Jean', 'D', '2000-01-01', 'MASCULINO', 'Francia', NULL)`,
             [uidExt]
           )
         ).resolves.toBeDefined()
+      })
+    })
+
+    it('elimina la columna nombre_de_usuario de usuario y vista_personal permitiendo perfiles sin este campo', async () => {
+      await withRollback(pg, async (tx) => {
+        const { rows: colUsuario } = await tx.query<{ column_name: string }>(
+          `SELECT column_name FROM information_schema.columns 
+           WHERE table_schema = 'public' AND table_name = 'usuario' AND column_name = 'nombre_de_usuario'`
+        )
+        expect(colUsuario).toHaveLength(0)
+
+        const { rows: colVista } = await tx.query<{ column_name: string }>(
+          `SELECT column_name FROM information_schema.columns 
+           WHERE table_schema = 'public' AND table_name = 'vista_personal' AND column_name = 'nombre_de_usuario'`
+        )
+        expect(colVista).toHaveLength(0)
       })
     })
 

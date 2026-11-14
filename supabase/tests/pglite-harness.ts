@@ -150,10 +150,10 @@ export async function seedAuthAndProfile(
 
   await tx.query(
     `INSERT INTO public.usuario (
-      id_usuario, nombre_de_usuario, tipo_documento, numero_documento,
+      id_usuario, tipo_documento, numero_documento,
       nombre, apellidos, fecha_nacimiento, genero, pais_origen, ciudad_origen
-    ) VALUES ($1, $2, 'CC', $3, 'Nombre', 'Apellido', '1995-05-10', 'OTRO', 'Colombia', 'Pereira')`,
-    [params.id, params.username, params.documento]
+    ) VALUES ($1, 'CC', $2, 'Nombre', 'Apellido', '1995-05-10', 'OTRO', 'Colombia', 'Pereira')`,
+    [params.id, params.documento]
   )
 }
 
