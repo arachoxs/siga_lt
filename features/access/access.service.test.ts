@@ -30,6 +30,77 @@ describe('accessService.evaluateRequest - Onboarding transversal', () => {
   )
 })
 
+describe('accessService.evaluateRequest - Default Deny y destinos internos', () => {
+  it('retorna not-found cuando un usuario autenticado accede a una ruta no registrada', () => {
+    expect(
+      accessService.evaluateRequest({
+        pathname: '/ruta-inexistente',
+        isAuthenticated: true,
+        role: 'EDUCADOR',
+      })
+    ).toEqual({ action: 'rewrite', destination: '/_not-found' })
+  })
+
+  it('retorna not-found cuando un usuario no autenticado intenta acceder a una ruta inexistente', () => {
+    expect(
+      accessService.evaluateRequest({
+        pathname: '/ruta-inexistente',
+        isAuthenticated: false,
+        role: null,
+      })
+    ).toEqual({ action: 'rewrite', destination: '/_not-found' })
+  })
+
+  it('retorna not-found cuando un usuario no autenticado intenta acceder a un destino interno', () => {
+    expect(
+      accessService.evaluateRequest({
+        pathname: '/panel-admin/personal',
+        isAuthenticated: false,
+        role: null,
+      })
+    ).toEqual({ action: 'rewrite', destination: '/_not-found' })
+  })
+
+  it('redirige a /login cuando un usuario no autenticado intenta acceder a una ruta privada existente', () => {
+    expect(
+      accessService.evaluateRequest({
+        pathname: '/panel',
+        isAuthenticated: false,
+        role: null,
+      })
+    ).toEqual({ action: 'redirect', destination: '/login' })
+
+    expect(
+      accessService.evaluateRequest({
+        pathname: '/panel/personal',
+        isAuthenticated: false,
+        role: null,
+      })
+    ).toEqual({ action: 'redirect', destination: '/login' })
+  })
+
+  it.each(['SUPERADMINISTRADOR', 'ADMINISTRATIVO', 'EDUCADOR', 'ESTUDIANTE', null])(
+    'retorna not-found cuando un usuario autenticado (rol %s) navega directamente a un destino interno',
+    (role) => {
+      expect(
+        accessService.evaluateRequest({
+          pathname: '/panel-admin/personal',
+          isAuthenticated: true,
+          role,
+        })
+      ).toEqual({ action: 'rewrite', destination: '/_not-found' })
+
+      expect(
+        accessService.evaluateRequest({
+          pathname: '/panel-admin',
+          isAuthenticated: true,
+          role,
+        })
+      ).toEqual({ action: 'rewrite', destination: '/_not-found' })
+    }
+  )
+})
+
 describe('accessService.esUsuarioActivo', () => {
   it('retorna true exclusivamente si app_metadata.activo es true', () => {
     expect(accessService.esUsuarioActivo({ app_metadata: { activo: true } })).toBe(true)

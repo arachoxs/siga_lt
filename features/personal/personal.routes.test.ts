@@ -44,4 +44,17 @@ describe('personal.routes', () => {
       evaluarPersonal({ isAuthenticated: true, role: 'SUPERADMINISTRADOR', primerIngreso: true })
     ).toEqual({ action: 'redirect', destination: '/activar-cuenta' })
   })
+
+  it.each(['SUPERADMINISTRADOR', 'ADMINISTRATIVO', 'EDUCADOR', 'ESTUDIANTE', null])(
+    'rechaza la navegación directa a /panel-admin/personal con not-found para rol %s',
+    (role) => {
+      expect(
+        accessService.evaluateRequest({
+          pathname: '/panel-admin/personal',
+          isAuthenticated: true,
+          role,
+        })
+      ).toEqual({ action: 'rewrite', destination: '/_not-found' })
+    }
+  )
 })

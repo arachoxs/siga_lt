@@ -36,11 +36,11 @@ describe('access.routes', () => {
   })
 
   it.each(['/home', '/index', '/raiz'])(
-    'no confunde la ruta no registrada %s con / y aplica Default Deny hacia /login',
+    'no confunde la ruta no registrada %s con / y aplica Default Deny hacia /_not-found',
     (pathname) => {
       expect(evaluar({ isAuthenticated: false, role: null }, pathname)).toEqual({
-        action: 'redirect',
-        destination: '/login',
+        action: 'rewrite',
+        destination: '/_not-found',
       })
     }
   )
