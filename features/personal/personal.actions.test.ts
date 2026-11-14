@@ -115,6 +115,32 @@ describe('registerPersonalAction', () => {
     })
   })
 
+  it('vincula exitosamente a dos colaboradores cuyos correos comparten el mismo prefijo sin asignar ni requerir nombre_de_usuario', async () => {
+    const fake = setupActionTest({
+      session: { id: SUPERADMIN_ID, rol: 'SUPERADMINISTRADOR' },
+    })
+
+    const colab1 = {
+      ...datosValidos,
+      email: 'carlos@instituto.edu.co',
+      numero_documento: '1000000001',
+    }
+    const colab2 = {
+      ...datosValidos,
+      email: 'carlos@otraentidad.com',
+      numero_documento: '1000000002',
+    }
+
+    const res1 = await registerPersonalAction(colab1)
+    const res2 = await registerPersonalAction(colab2)
+
+    expect(res1).toEqual({ success: true, data: { success: true } })
+    expect(res2).toEqual({ success: true, data: { success: true } })
+    expect(fake.db.usuario).toHaveLength(2)
+    expect(fake.db.usuario[0]).not.toHaveProperty('nombre_de_usuario')
+    expect(fake.db.usuario[1]).not.toHaveProperty('nombre_de_usuario')
+  })
+
   it('revierte la cuenta en Auth si falla la asignación de rol en app_metadata', async () => {
     const fake = setupActionTest({
       session: { id: SUPERADMIN_ID, rol: 'SUPERADMINISTRADOR' },
