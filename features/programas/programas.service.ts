@@ -26,7 +26,8 @@ export const programasService = {
     if (errorBusqueda) {
       throw new DomainError(
         'Error al verificar la disponibilidad del nombre del programa.',
-        'DATABASE_ERROR'
+        'DATABASE_ERROR',
+        { cause: errorBusqueda }
       )
     }
 
@@ -79,7 +80,8 @@ export const programasService = {
 
       throw new DomainError(
         'Error al registrar el programa académico en la base de datos.',
-        'DATABASE_ERROR'
+        'DATABASE_ERROR',
+        { cause: errorInsert }
       )
     }
 

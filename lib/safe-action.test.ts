@@ -31,7 +31,8 @@ describe('createBaseAction pipeline', () => {
     })
   })
 
-  it('captura DomainError y expone su mensaje en ActionError', async () => {
+  it('captura DomainError y expone su mensaje en ActionError sin loguear en consola si no tiene cause', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     const action = createBaseAction({
       handler: async () => {
         throw new DomainError('Credenciales incorrectas', 'INVALID_CREDENTIALS')
@@ -42,6 +43,28 @@ describe('createBaseAction pipeline', () => {
       success: false,
       error: 'Credenciales incorrectas',
     })
+    expect(consoleSpy).not.toHaveBeenCalled()
+  })
+
+  it('registra en consola cuando DomainError incluye cause técnica', async () => {
+    const consoleSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    const technicalCause = { code: '23505', details: 'duplicate key value' }
+    const action = createBaseAction({
+      handler: async () => {
+        throw new DomainError('Error en base de datos', 'DATABASE_ERROR', {
+          cause: technicalCause,
+        })
+      },
+    })
+
+    expect(await action({})).toEqual({
+      success: false,
+      error: 'Error en base de datos',
+    })
+    expect(consoleSpy).toHaveBeenCalledWith(
+      '[Action Error][DATABASE_ERROR]:',
+      expect.objectContaining({ cause: technicalCause })
+    )
   })
 
   it('oculta errores no controlados y expone un mensaje genérico de servidor', async () => {

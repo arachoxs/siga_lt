@@ -61,9 +61,7 @@ export const personalService = {
       // Si no es duplicado, es una falla técnica del servidor (SMTP, tokens, red)
       // Al lanzar un Error estándar (no DomainError), createAction lo oculta bajo:
       // "Ocurrió un error inesperado en el servidor. Por favor intente más tarde."
-      throw new Error(
-        `Auth invite error: ${errorAuth?.message || "Unknown error"}`,
-      );
+      throw new Error('Auth invite error', { cause: errorAuth });
     }
 
     // 3. Blindaje de seguridad: Asignar rol, estado activo y flag de primer ingreso en app_metadata
@@ -83,6 +81,7 @@ export const personalService = {
         throw new DomainError(
           "Error al asignar el rol del colaborador.",
           "ROLE_ASSIGNMENT_FAILED",
+          { cause: errorAppMeta },
         );
       }
 
@@ -107,6 +106,7 @@ export const personalService = {
         throw new DomainError(
           "Error al registrar el perfil del colaborador en la base de datos.",
           "PROFILE_CREATION_FAILED",
+          { cause: errorInsert },
         );
       }
 
@@ -179,10 +179,10 @@ export const personalService = {
     });
 
     if (error) {
-      console.error("[listPersonal error]:", error);
       throw new DomainError(
         "Error al consultar el personal interno.",
-        "LIST_PERSONAL_FAILED"
+        "LIST_PERSONAL_FAILED",
+        { cause: error },
       );
     }
 
