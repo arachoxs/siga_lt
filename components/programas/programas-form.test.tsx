@@ -88,7 +88,7 @@ describe('ProgramasForm (Frontend)', () => {
     expect(edadMaxInput).toBeValid()
   })
 
-  it('persiste y muestra la confirmación de éxito con los datos registrados (Criterio 1)', async () => {
+  it('persiste, muestra notificación toast de éxito y resetea el formulario (Criterio 1)', async () => {
     const programaMock = {
       id_programa: 1,
       nombre: 'Danza Folclórica',
@@ -112,28 +112,22 @@ describe('ProgramasForm (Frontend)', () => {
 
     expect(programasActions.createProgramaAction).toHaveBeenCalledTimes(1)
 
-    // Verifica que aparezca la confirmación con los datos registrados
     await waitFor(() => {
-      expect(screen.getByText(/¡programa registrado con éxito!/i)).toBeInTheDocument()
-      expect(screen.getByText('Danza Folclórica')).toBeInTheDocument()
-      expect(screen.getByText('Iniciación al baile y ritmo tradicional')).toBeInTheDocument()
-      expect(screen.getByText('De 6 a 12 años')).toBeInTheDocument()
-      expect(screen.getByText('Ropa cómoda y zapatillas')).toBeInTheDocument()
+      expect(toast.success).toHaveBeenCalledWith(
+        expect.stringMatching(/registrado exitosamente/i),
+        expect.objectContaining({
+          description: expect.stringMatching(/Danza Folclórica/i),
+        })
+      )
     })
-
-    expect(toast.success).toHaveBeenCalledWith(
-      expect.stringMatching(/registrado exitosamente/i),
-      expect.any(Object)
-    )
     expect(handleSuccess).toHaveBeenCalledWith(programaMock)
 
-    // Reinicia con el botón "Registrar otro programa"
-    fireEvent.click(screen.getByRole('button', { name: /registrar otro programa/i }))
-
-    expect(
-      screen.getByRole('button', { name: /registrar programa/i })
-    ).toBeInTheDocument()
+    // Verifica que el formulario quede reseteado tras el registro exitoso
     expect(screen.getByLabelText(/nombre del programa/i)).toHaveValue('')
+    expect(screen.getByLabelText(/descripción del programa/i)).toHaveValue('')
+    expect(screen.getByLabelText(/edad mínima/i)).toHaveValue(null)
+    expect(screen.getByLabelText(/edad máxima/i)).toHaveValue(null)
+    expect(screen.getByLabelText(/requisitos adicionales/i)).toHaveValue('')
   })
 
   it('muestra mensaje de alerta y conserva los datos ingresados ante error de duplicidad (Criterio 3)', async () => {

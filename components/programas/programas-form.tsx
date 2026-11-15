@@ -3,34 +3,18 @@
 import { useState, useRef } from "react"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import {
-  Field,
-  FieldGroup,
-  FieldLabel,
-  FieldDescription,
-  FieldError,
-} from "@/components/ui/field"
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-  CardContent,
-  CardFooter,
-} from "@/components/ui/card"
 import { toast } from "sonner"
 import {
-  CheckCircle,
   WarningCircle,
-  PlusCircle,
+  Plus,
 } from "@phosphor-icons/react"
 import { createProgramaAction } from "@/features/programas/programas.actions"
 import type { Database } from "@/lib/supabase/database.types"
 import {
   validateProgramaField,
   validateProgramaFormClient,
-  formatRequisitosEdad,
 } from "./programas-form.helpers"
 
 type ProgramaRow = Database["public"]["Tables"]["programa_academico"]["Row"]
@@ -44,7 +28,6 @@ export function ProgramasForm({ onSuccess }: ProgramasFormProps = {}) {
   const [fieldErrors, setFieldErrors] = useState<Record<string, string[]>>({})
   const [serverError, setServerError] = useState<string | null>(null)
   const [isPending, setIsPending] = useState(false)
-  const [successData, setSuccessData] = useState<ProgramaRow | null>(null)
 
   const [formValues, setFormValues] = useState<Record<string, string>>({
     nombre: "",
@@ -95,20 +78,6 @@ export function ProgramasForm({ onSuccess }: ProgramasFormProps = {}) {
     }
   }
 
-  function handleResetForm() {
-    setSuccessData(null)
-    setServerError(null)
-    setFieldErrors({})
-    setFormValues({
-      nombre: "",
-      descripcion: "",
-      edad_minima: "",
-      edad_maxima: "",
-      requisitos_adicionales: "",
-    })
-    formRef.current?.reset()
-  }
-
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setServerError(null)
@@ -134,10 +103,18 @@ export function ProgramasForm({ onSuccess }: ProgramasFormProps = {}) {
         }
       } else if (response.data) {
         const programaCreado = response.data as ProgramaRow
-        setSuccessData(programaCreado)
         toast.success("Programa formativo registrado exitosamente", {
           description: `Se registró "${programaCreado.nombre}" con éxito.`,
         })
+        formRef.current?.reset()
+        setFormValues({
+          nombre: "",
+          descripcion: "",
+          edad_minima: "",
+          edad_maxima: "",
+          requisitos_adicionales: "",
+        })
+        setFieldErrors({})
         onSuccess?.(programaCreado)
       }
     } finally {
@@ -145,198 +122,146 @@ export function ProgramasForm({ onSuccess }: ProgramasFormProps = {}) {
     }
   }
 
-  if (successData) {
-    return (
-      <Card className="w-full max-w-2xl border-primary/20 bg-card">
-        <CardHeader className="text-center">
-          <div className="mx-auto mb-2 flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <CheckCircle className="size-8" />
-          </div>
-          <CardTitle className="text-xl">¡Programa registrado con éxito!</CardTitle>
-          <CardDescription>
-            Los datos del programa formativo han sido guardados en la oferta académica.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="rounded-2xl border bg-muted/30 p-4 flex flex-col gap-3">
-            <div>
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Nombre del programa
-              </span>
-              <p className="text-base font-medium text-foreground">{successData.nombre}</p>
-            </div>
-            <div>
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Descripción
-              </span>
-              <p className="text-sm text-foreground whitespace-pre-wrap">{successData.descripcion}</p>
-            </div>
-            <div>
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Requisitos de edad
-              </span>
-              <p className="text-sm font-medium text-foreground">
-                {formatRequisitosEdad(successData.edad_minima, successData.edad_maxima)}
-              </p>
-            </div>
-            <div>
-              <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                Requisitos adicionales
-              </span>
-              <p className="text-sm text-foreground whitespace-pre-wrap">
-                {successData.requisitos_adicionales || "Ninguno"}
-              </p>
-            </div>
-          </div>
-        </CardContent>
-        <CardFooter className="flex justify-end gap-3">
-          <Button onClick={handleResetForm} className="gap-2">
-            <PlusCircle data-icon="inline-start" />
-            Registrar otro programa
-          </Button>
-        </CardFooter>
-      </Card>
-    )
-  }
-
   const hasErrors = Object.keys(fieldErrors).length > 0
 
   return (
-    <Card className="w-full max-w-2xl bg-card">
-      <CardHeader>
-        <CardTitle className="text-xl font-bold">Registrar Programa Formativo</CardTitle>
-        <CardDescription>
-          Configure un nuevo programa para la oferta académica institucional con sus requisitos de ingreso.
-        </CardDescription>
-      </CardHeader>
-
-      <CardContent>
-        <form
-          ref={formRef}
-          noValidate
-          onSubmit={handleSubmit}
-          className="flex flex-col gap-6"
+    <form
+      ref={formRef}
+      noValidate
+      onSubmit={handleSubmit}
+      className="space-y-4"
+    >
+      {serverError && (
+        <div
+          role="alert"
+          className="flex items-center gap-3 rounded-2xl border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive font-medium"
         >
-          {serverError && (
-            <div
-              role="alert"
-              className="flex items-center gap-3 rounded-2xl border border-destructive/20 bg-destructive/10 p-3 text-sm text-destructive"
-            >
-              <WarningCircle className="size-5 shrink-0" />
-              <span>{serverError}</span>
-            </div>
+          <WarningCircle className="size-5 shrink-0" />
+          <span>{serverError}</span>
+        </div>
+      )}
+
+      <div className="space-y-1.5">
+        <Label htmlFor="nombre">
+          Nombre del programa <span className="text-destructive">*</span>
+        </Label>
+        <Input
+          id="nombre"
+          name="nombre"
+          placeholder="Ej. Danza Folclórica"
+          value={formValues.nombre}
+          onChange={(e) => handleFieldChange("nombre", e.target.value)}
+          onBlur={(e) => handleFieldBlur("nombre", e.target.value)}
+          aria-invalid={!!fieldErrors.nombre}
+          aria-describedby={fieldErrors.nombre ? "nombre-error" : undefined}
+          required
+        />
+        {fieldErrors.nombre && (
+          <p id="nombre-error" className="text-xs text-destructive">
+            {fieldErrors.nombre[0]}
+          </p>
+        )}
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="descripcion">
+          Descripción del programa <span className="text-destructive">*</span>
+        </Label>
+        <Textarea
+          id="descripcion"
+          name="descripcion"
+          placeholder="Objetivos, contenidos formativos y metodología..."
+          value={formValues.descripcion}
+          onChange={(e) => handleFieldChange("descripcion", e.target.value)}
+          onBlur={(e) => handleFieldBlur("descripcion", e.target.value)}
+          aria-invalid={!!fieldErrors.descripcion}
+          aria-describedby={fieldErrors.descripcion ? "descripcion-error" : undefined}
+          required
+          className="min-h-[70px]"
+        />
+        {fieldErrors.descripcion && (
+          <p id="descripcion-error" className="text-xs text-destructive">
+            {fieldErrors.descripcion[0]}
+          </p>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="space-y-1.5">
+          <Label htmlFor="edad_minima">Edad mínima (años)</Label>
+          <Input
+            id="edad_minima"
+            name="edad_minima"
+            type="number"
+            min="1"
+            max="120"
+            placeholder="Opcional (Ej. 6)"
+            value={formValues.edad_minima}
+            onChange={(e) => handleFieldChange("edad_minima", e.target.value)}
+            onBlur={(e) => handleFieldBlur("edad_minima", e.target.value)}
+            aria-invalid={!!fieldErrors.edad_minima}
+            aria-describedby={fieldErrors.edad_minima ? "edad_minima-error" : undefined}
+          />
+          {fieldErrors.edad_minima && (
+            <p id="edad_minima-error" className="text-xs text-destructive">
+              {fieldErrors.edad_minima[0]}
+            </p>
           )}
+        </div>
 
-          <FieldGroup>
-            {/* Campo: Nombre */}
-            <Field data-invalid={!!fieldErrors.nombre}>
-              <FieldLabel htmlFor="nombre">
-                Nombre del programa <span className="text-destructive">*</span>
-              </FieldLabel>
-              <Input
-                id="nombre"
-                name="nombre"
-                placeholder="Ej. Iniciación a la Danza Folclórica"
-                value={formValues.nombre}
-                onChange={(e) => handleFieldChange("nombre", e.target.value)}
-                onBlur={(e) => handleFieldBlur("nombre", e.target.value)}
-                aria-invalid={!!fieldErrors.nombre}
-                aria-describedby={fieldErrors.nombre ? "nombre-error" : undefined}
-                required
-              />
-              <FieldError id="nombre-error" errors={fieldErrors.nombre?.map((m) => ({ message: m }))} />
-            </Field>
+        <div className="space-y-1.5">
+          <Label htmlFor="edad_maxima">Edad máxima (años)</Label>
+          <Input
+            id="edad_maxima"
+            name="edad_maxima"
+            type="number"
+            min="1"
+            max="120"
+            placeholder="Opcional (Ej. 12)"
+            value={formValues.edad_maxima}
+            onChange={(e) => handleFieldChange("edad_maxima", e.target.value)}
+            onBlur={(e) => handleFieldBlur("edad_maxima", e.target.value)}
+            aria-invalid={!!fieldErrors.edad_maxima}
+            aria-describedby={fieldErrors.edad_maxima ? "edad_maxima-error" : undefined}
+          />
+          {fieldErrors.edad_maxima && (
+            <p id="edad_maxima-error" className="text-xs text-destructive">
+              {fieldErrors.edad_maxima[0]}
+            </p>
+          )}
+        </div>
+      </div>
 
-            {/* Campo: Descripción */}
-            <Field data-invalid={!!fieldErrors.descripcion}>
-              <FieldLabel htmlFor="descripcion">
-                Descripción del programa <span className="text-destructive">*</span>
-              </FieldLabel>
-              <Textarea
-                id="descripcion"
-                name="descripcion"
-                placeholder="Describa los objetivos, contenidos formativos y metodología..."
-                value={formValues.descripcion}
-                onChange={(e) => handleFieldChange("descripcion", e.target.value)}
-                onBlur={(e) => handleFieldBlur("descripcion", e.target.value)}
-                aria-invalid={!!fieldErrors.descripcion}
-                aria-describedby={fieldErrors.descripcion ? "descripcion-error" : undefined}
-                required
-              />
-              <FieldError id="descripcion-error" errors={fieldErrors.descripcion?.map((m) => ({ message: m }))} />
-            </Field>
+      <div className="space-y-1.5">
+        <Label htmlFor="requisitos_adicionales">Requisitos adicionales</Label>
+        <Textarea
+          id="requisitos_adicionales"
+          name="requisitos_adicionales"
+          placeholder="Ropa cómoda, instrumento propio, materiales específicos (opcional)..."
+          value={formValues.requisitos_adicionales}
+          onChange={(e) => handleFieldChange("requisitos_adicionales", e.target.value)}
+          onBlur={(e) => handleFieldBlur("requisitos_adicionales", e.target.value)}
+          aria-invalid={!!fieldErrors.requisitos_adicionales}
+          aria-describedby={fieldErrors.requisitos_adicionales ? "requisitos_adicionales-error" : undefined}
+          className="min-h-[60px]"
+        />
+        {fieldErrors.requisitos_adicionales && (
+          <p id="requisitos_adicionales-error" className="text-xs text-destructive">
+            {fieldErrors.requisitos_adicionales[0]}
+          </p>
+        )}
+      </div>
 
-            {/* Sección: Requisitos de Edad */}
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Field data-invalid={!!fieldErrors.edad_minima}>
-                <FieldLabel htmlFor="edad_minima">Edad mínima (años)</FieldLabel>
-                <Input
-                  id="edad_minima"
-                  name="edad_minima"
-                  type="number"
-                  min="1"
-                  max="120"
-                  placeholder="Opcional (Ej. 6)"
-                  value={formValues.edad_minima}
-                  onChange={(e) => handleFieldChange("edad_minima", e.target.value)}
-                  onBlur={(e) => handleFieldBlur("edad_minima", e.target.value)}
-                  aria-invalid={!!fieldErrors.edad_minima}
-                  aria-describedby={fieldErrors.edad_minima ? "edad_minima-error" : undefined}
-                />
-                <FieldError id="edad_minima-error" errors={fieldErrors.edad_minima?.map((m) => ({ message: m }))} />
-              </Field>
-
-              <Field data-invalid={!!fieldErrors.edad_maxima}>
-                <FieldLabel htmlFor="edad_maxima">Edad máxima (años)</FieldLabel>
-                <Input
-                  id="edad_maxima"
-                  name="edad_maxima"
-                  type="number"
-                  min="1"
-                  max="120"
-                  placeholder="Opcional (Ej. 12)"
-                  value={formValues.edad_maxima}
-                  onChange={(e) => handleFieldChange("edad_maxima", e.target.value)}
-                  onBlur={(e) => handleFieldBlur("edad_maxima", e.target.value)}
-                  aria-invalid={!!fieldErrors.edad_maxima}
-                  aria-describedby={fieldErrors.edad_maxima ? "edad_maxima-error" : undefined}
-                />
-                <FieldError id="edad_maxima-error" errors={fieldErrors.edad_maxima?.map((m) => ({ message: m }))} />
-              </Field>
-            </div>
-            <FieldDescription>
-              Deje las edades en blanco si el programa está abierto a todo público sin restricciones de edad.
-            </FieldDescription>
-
-            {/* Campo: Requisitos Adicionales */}
-            <Field data-invalid={!!fieldErrors.requisitos_adicionales}>
-              <FieldLabel htmlFor="requisitos_adicionales">Requisitos adicionales</FieldLabel>
-              <Textarea
-                id="requisitos_adicionales"
-                name="requisitos_adicionales"
-                placeholder="Ej. Ropa cómoda, instrumento propio, materiales específicos (opcional)..."
-                value={formValues.requisitos_adicionales}
-                onChange={(e) => handleFieldChange("requisitos_adicionales", e.target.value)}
-                onBlur={(e) => handleFieldBlur("requisitos_adicionales", e.target.value)}
-                aria-invalid={!!fieldErrors.requisitos_adicionales}
-                aria-describedby={fieldErrors.requisitos_adicionales ? "requisitos_adicionales-error" : undefined}
-              />
-              <FieldError id="requisitos_adicionales-error" errors={fieldErrors.requisitos_adicionales?.map((m) => ({ message: m }))} />
-            </Field>
-          </FieldGroup>
-
-          <div className="flex justify-end gap-3 pt-2">
-            <Button
-              type="submit"
-              isDisabled={isPending || hasErrors}
-              className="gap-2"
-            >
-              <PlusCircle data-icon="inline-start" />
-              {isPending ? "Guardando..." : "Registrar programa"}
-            </Button>
-          </div>
-        </form>
-      </CardContent>
-    </Card>
+      <div className="flex justify-end gap-3 pt-2">
+        <Button
+          type="submit"
+          isDisabled={isPending || hasErrors}
+          className="font-medium"
+        >
+          <Plus data-icon="inline-start" />
+          {isPending ? "Guardando..." : "Registrar programa"}
+        </Button>
+      </div>
+    </form>
   )
 }
