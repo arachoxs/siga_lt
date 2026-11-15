@@ -173,7 +173,7 @@ export const personalService = {
     const limite = input.limite ?? 10;
     const offset = (pagina - 1) * limite;
 
-    const { data, error } = await (supabase.rpc as any)("obtener_personal", {
+    const { data, error } = await supabase.rpc("obtener_personal", {
       p_limite: limite,
       p_offset: offset,
     });
@@ -186,7 +186,7 @@ export const personalService = {
       );
     }
 
-    const resultado = (data as any)?.[0];
+    const resultado = data?.[0];
     const items = (resultado?.items ?? []) as unknown as PersonalColaborador[];
     const total = resultado?.total_count ?? 0;
 

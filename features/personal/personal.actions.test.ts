@@ -337,7 +337,7 @@ describe('listPersonalAction', () => {
       tipo_documento: 'CC' as const,
       numero_documento: `10880000${String(i + 1).padStart(2, '0')}`,
       email: `colaborador${i + 1}@lucytejada.edu.co`,
-      rol: (i % 2 === 0 ? 'EDUCADOR' : 'ADMINISTRATIVO') as const,
+      rol: i % 2 === 0 ? ('EDUCADOR' as const) : ('ADMINISTRATIVO' as const),
       activo: true,
     }))
 
