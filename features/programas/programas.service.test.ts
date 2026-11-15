@@ -76,7 +76,7 @@ describe('programasService.createPrograma', () => {
 
     const promesa = programasService.createPrograma(fake.client, {
       ...programaBase,
-      nombre: '   INICIACION   A  LA MUSICA   ', // colisión insensible a mayúsculas, tildes y espacios
+      nombre: '   INICIACION   MUSICAL   ', // colisión insensible a mayúsculas, tildes y espacios
     })
 
     await expect(promesa).rejects.toThrow(DomainError)
