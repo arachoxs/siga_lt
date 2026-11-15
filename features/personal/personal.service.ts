@@ -171,30 +171,31 @@ export const personalService = {
   ): Promise<PaginatedPersonalResult> {
     const pagina = input.pagina ?? 1;
     const limite = input.limite ?? 10;
-    const from = (pagina - 1) * limite;
-    const to = from + limite - 1;
+    const offset = (pagina - 1) * limite;
 
-    const { data, count, error } = await supabase
-      .from("vista_personal")
-      .select("*", { count: "exact" })
-      .range(from, to);
+    const { data, error } = await (supabase.rpc as any)("obtener_personal", {
+      p_limite: limite,
+      p_offset: offset,
+    });
 
     if (error) {
+      console.error("[listPersonal error]:", error);
       throw new DomainError(
         "Error al consultar el personal interno.",
         "LIST_PERSONAL_FAILED"
       );
     }
 
-    const total = count ?? 0;
-    const totalPaginas = Math.ceil(total / limite);
+    const resultado = (data as any)?.[0];
+    const items = (resultado?.items ?? []) as unknown as PersonalColaborador[];
+    const total = resultado?.total_count ?? 0;
 
     return {
-      items: (data ?? []) as PersonalColaborador[],
+      items,
       total,
       pagina,
       limite,
-      totalPaginas,
+      totalPaginas: Math.ceil(total / limite),
     };
   },
 };

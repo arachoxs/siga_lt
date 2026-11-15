@@ -84,13 +84,6 @@ export type Database = {
             referencedColumns: ["id_usuario"]
           },
           {
-            foreignKeyName: "clase_id_educador_fkey"
-            columns: ["id_educador"]
-            isOneToOne: false
-            referencedRelation: "vista_personal"
-            referencedColumns: ["id_usuario"]
-          },
-          {
             foreignKeyName: "clase_id_grupo_fkey"
             columns: ["id_grupo"]
             isOneToOne: false
@@ -135,13 +128,6 @@ export type Database = {
             referencedRelation: "usuario"
             referencedColumns: ["id_usuario"]
           },
-          {
-            foreignKeyName: "direccion_id_usuario_fkey"
-            columns: ["id_usuario"]
-            isOneToOne: true
-            referencedRelation: "vista_personal"
-            referencedColumns: ["id_usuario"]
-          },
         ]
       }
       educador_grupo: {
@@ -163,13 +149,6 @@ export type Database = {
             columns: ["id_educador"]
             isOneToOne: false
             referencedRelation: "usuario"
-            referencedColumns: ["id_usuario"]
-          },
-          {
-            foreignKeyName: "educador_grupo_id_educador_fkey"
-            columns: ["id_educador"]
-            isOneToOne: false
-            referencedRelation: "vista_personal"
             referencedColumns: ["id_usuario"]
           },
           {
@@ -288,13 +267,6 @@ export type Database = {
             referencedColumns: ["id_usuario"]
           },
           {
-            foreignKeyName: "matricula_id_estudiante_fkey"
-            columns: ["id_estudiante"]
-            isOneToOne: false
-            referencedRelation: "vista_personal"
-            referencedColumns: ["id_usuario"]
-          },
-          {
             foreignKeyName: "matricula_id_grupo_fkey"
             columns: ["id_grupo"]
             isOneToOne: false
@@ -337,13 +309,6 @@ export type Database = {
             columns: ["id_educador"]
             isOneToOne: false
             referencedRelation: "usuario"
-            referencedColumns: ["id_usuario"]
-          },
-          {
-            foreignKeyName: "nota_id_educador_fkey"
-            columns: ["id_educador"]
-            isOneToOne: false
-            referencedRelation: "vista_personal"
             referencedColumns: ["id_usuario"]
           },
           {
@@ -463,22 +428,7 @@ export type Database = {
       }
     }
     Views: {
-      vista_personal: {
-        Row: {
-          activo: boolean | null
-          apellidos: string | null
-          created_at: string | null
-          email: string | null
-          id_usuario: string | null
-          nombre: string | null
-          numero_documento: string | null
-          rol: string | null
-          tipo_documento:
-            | Database["public"]["Enums"]["tipo_documento_identidad"]
-            | null
-        }
-        Relationships: []
-      }
+      [_ in never]: never
     }
     Functions: {
       completar_activacion_cuenta: { Args: never; Returns: undefined }
@@ -488,6 +438,13 @@ export type Database = {
       is_staff: { Args: never; Returns: boolean }
       is_superadmin: { Args: never; Returns: boolean }
       normalizar_texto: { Args: { texto: string }; Returns: string }
+      obtener_personal: {
+        Args: { p_limite?: number; p_offset?: number }
+        Returns: {
+          items: Json
+          total_count: number
+        }[]
+      }
     }
     Enums: {
       rol_usuario:

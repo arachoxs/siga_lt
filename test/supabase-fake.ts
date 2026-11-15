@@ -41,7 +41,7 @@ export interface FakeSupabaseOptions {
   seed?: DatabaseSeed
   authUsers?: FakeAuthUserSeed[]
   sessionUserId?: string | null
-  rpcs?: Partial<Record<keyof Functions & string, (args?: unknown) => unknown>>
+  rpcs?: Partial<Record<(keyof Functions & string) | (string & {}), (args?: any) => any>>
 }
 
 // Mapeo explícito de columnas autoincrementales (BIGINT GENERATED ALWAYS AS IDENTITY)

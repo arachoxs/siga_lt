@@ -288,7 +288,7 @@ describe('listPersonalAction', () => {
         tipo_documento: 'CC' as const,
         numero_documento: '1088000001',
         email: 'ana.perez@lucytejada.edu.co',
-        rol: 'ADMINISTRATIVO',
+        rol: 'ADMINISTRATIVO' as const,
         activo: true,
       },
       {
@@ -298,14 +298,21 @@ describe('listPersonalAction', () => {
         tipo_documento: 'CC' as const,
         numero_documento: '1088000002',
         email: 'carlos.mendoza@lucytejada.edu.co',
-        rol: 'EDUCADOR',
+        rol: 'EDUCADOR' as const,
         activo: false,
       },
     ]
 
     setupActionTest({
       session: { rol: 'SUPERADMINISTRADOR' },
-      seed: { vista_personal: colaboradoresMock },
+      rpcs: {
+        obtener_personal: () => [
+          {
+            items: colaboradoresMock,
+            total_count: 2,
+          },
+        ],
+      },
     })
 
     const result = await listPersonalAction({})
@@ -330,13 +337,20 @@ describe('listPersonalAction', () => {
       tipo_documento: 'CC' as const,
       numero_documento: `10880000${String(i + 1).padStart(2, '0')}`,
       email: `colaborador${i + 1}@lucytejada.edu.co`,
-      rol: i % 2 === 0 ? 'EDUCADOR' : 'ADMINISTRATIVO',
+      rol: (i % 2 === 0 ? 'EDUCADOR' : 'ADMINISTRATIVO') as const,
       activo: true,
     }))
 
     setupActionTest({
       session: { rol: 'SUPERADMINISTRADOR' },
-      seed: { vista_personal: colaboradoresMock },
+      rpcs: {
+        obtener_personal: () => [
+          {
+            items: colaboradoresMock.slice(10, 15),
+            total_count: 15,
+          },
+        ],
+      },
     })
 
     const result = await listPersonalAction({ pagina: 2, limite: 10 })
@@ -354,7 +368,12 @@ describe('listPersonalAction', () => {
   })
 
   it('retorna lista vacía y total 0 cuando no existen colaboradores registrados', async () => {
-    setupActionTest({ session: { rol: 'SUPERADMINISTRADOR' } })
+    setupActionTest({
+      session: { rol: 'SUPERADMINISTRADOR' },
+      rpcs: {
+        obtener_personal: () => [{ items: [], total_count: 0 }],
+      },
+    })
 
     const result = await listPersonalAction({})
 
