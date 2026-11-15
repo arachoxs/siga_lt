@@ -89,7 +89,7 @@ describe('registerPersonalAction', () => {
 
     expect(result).toEqual({
       success: true,
-      data: { success: true },
+      data: fake.db.usuario[0],
     })
 
     const creado = fake.auth.allUsers().find((u) => u.email === datosValidos.email)
@@ -133,8 +133,8 @@ describe('registerPersonalAction', () => {
     const res1 = await registerPersonalAction(colab1)
     const res2 = await registerPersonalAction(colab2)
 
-    expect(res1).toEqual({ success: true, data: { success: true } })
-    expect(res2).toEqual({ success: true, data: { success: true } })
+    expect(res1).toEqual({ success: true, data: fake.db.usuario[0] })
+    expect(res2).toEqual({ success: true, data: fake.db.usuario[1] })
     expect(fake.db.usuario).toHaveLength(2)
     expect(fake.db.usuario[0]).not.toHaveProperty('nombre_de_usuario')
     expect(fake.db.usuario[1]).not.toHaveProperty('nombre_de_usuario')

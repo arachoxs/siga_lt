@@ -87,30 +87,34 @@ export const personalService = {
       }
 
       // 4. Insertar el perfil del colaborador en public.usuario (relación 1:1 con auth.users)
-      const { error: errorInsert } = await supabase.from("usuario").insert({
-        id_usuario: authData.user.id,
-        tipo_documento: input.tipo_documento,
-        numero_documento: input.numero_documento,
-        nombre: input.nombre,
-        apellidos: input.apellidos,
-        fecha_nacimiento: input.fecha_nacimiento,
-        genero: input.genero,
-        pais_origen: input.pais_origen,
-        ciudad_origen: input.ciudad_origen ?? null,
-      });
+      const { data: usuarioCreado, error: errorInsert } = await supabase
+        .from("usuario")
+        .insert({
+          id_usuario: authData.user.id,
+          tipo_documento: input.tipo_documento,
+          numero_documento: input.numero_documento,
+          nombre: input.nombre,
+          apellidos: input.apellidos,
+          fecha_nacimiento: input.fecha_nacimiento,
+          genero: input.genero,
+          pais_origen: input.pais_origen,
+          ciudad_origen: input.ciudad_origen ?? null,
+        })
+        .select()
+        .single();
 
-      if (errorInsert) {
+      if (errorInsert || !usuarioCreado) {
         throw new DomainError(
           "Error al registrar el perfil del colaborador en la base de datos.",
           "PROFILE_CREATION_FAILED",
         );
       }
+
+      return usuarioCreado;
     } catch (error) {
       await supabase.auth.admin.deleteUser(authData.user.id).catch(() => {});
       throw error;
     }
-
-    return { success: true };
   },
 
   async desactivarPersonal(

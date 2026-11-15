@@ -116,7 +116,17 @@ describe('PersonalForm', () => {
   it('muestra mensaje de confirmación de éxito y limpia el formulario tras una vinculación exitosa', async () => {
     vi.mocked(personalActions.registerPersonalAction).mockResolvedValueOnce({
       success: true,
-      data: { success: true },
+      data: {
+        id_usuario: 'usr-1',
+        tipo_documento: 'CC',
+        numero_documento: '1000000001',
+        nombre: 'Carlos',
+        apellidos: 'Gómez',
+        fecha_nacimiento: '1995-04-12',
+        genero: 'MASCULINO',
+        pais_origen: 'Colombia',
+        ciudad_origen: 'Pereira',
+      },
     })
 
     render(<PersonalForm />)
