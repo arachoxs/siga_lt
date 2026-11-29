@@ -324,6 +324,8 @@ export function createFakeSupabase(options: FakeSupabaseOptions = {}) {
         return { data: { user: toUser(found) }, error: null }
       },
       signOut: async () => {
+        const err = consumeFailure('auth.signOut')
+        if (err) return { error: err }
         currentSessionUserId = null
         return { error: null }
       },

@@ -98,6 +98,14 @@ export const authService = {
   },
 
   async signOut(supabase: AppSupabaseClient) {
-    await supabase.auth.signOut()
+    const { error } = await supabase.auth.signOut()
+
+    if (error) {
+      throw new DomainError(
+        'Error al cerrar la sesión. Por favor intente nuevamente.',
+        'SIGN_OUT_FAILED',
+        { cause: error }
+      )
+    }
   },
 }

@@ -184,4 +184,37 @@ describe('logoutAction', () => {
     const { data } = await fake.client.auth.getUser()
     expect(data.user).toBeNull()
   })
+
+  it('retorna error y conserva la sesión si falla Supabase al cerrar sesión', async () => {
+    const fake = setupActionTest({
+      session: { id: 'usr-1', email: 'user@siga.edu.co', rol: 'ESTUDIANTE' },
+    })
+    fake.failOnce('auth.signOut', { message: 'Network error signing out' })
+
+    const res = await logoutAction()
+
+    expect(res).toEqual({
+      success: false,
+      error: expect.stringMatching(/cerrar.*sesión/i),
+    })
+    const { data } = await fake.client.auth.getUser()
+    expect(data.user?.id).toBe('usr-1')
+  })
+
+  it('cierra sesión de forma idempotente cuando no existe sesión activa y redirige a /', async () => {
+    setupActionTest({ session: null })
+
+    await expectRedirect(logoutAction(), '/')
+  })
+
+  it('acepta invocación con FormData desde formulario HTML y redirige a /', async () => {
+    const fake = setupActionTest({
+      session: { id: 'usr-2', email: 'admin@siga.edu.co', rol: 'ADMINISTRATIVO' },
+    })
+
+    await expectRedirect(logoutAction(new FormData()), '/')
+
+    const { data } = await fake.client.auth.getUser()
+    expect(data.user).toBeNull()
+  })
 })
