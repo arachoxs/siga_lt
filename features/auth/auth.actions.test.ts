@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { setupActionTest, expectRedirect } from '@/test/action-harness'
-import { loginAction, activarPasswordAction } from './auth.actions'
+import { loginAction, activarPasswordAction, logoutAction } from './auth.actions'
 
 function toFormData(entries: Record<string, string>) {
   const formData = new FormData()
@@ -170,5 +170,18 @@ describe('activarPasswordAction', () => {
       success: false,
       error: expect.stringMatching(/estado de la cuenta/i),
     })
+  })
+})
+
+describe('logoutAction', () => {
+  it('cierra la sesión activa y redirige a /', async () => {
+    const fake = setupActionTest({
+      session: { id: 'usr-1', email: 'user@siga.edu.co', rol: 'ESTUDIANTE' },
+    })
+
+    await expectRedirect(logoutAction(), '/')
+
+    const { data } = await fake.client.auth.getUser()
+    expect(data.user).toBeNull()
   })
 })

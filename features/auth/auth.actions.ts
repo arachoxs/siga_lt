@@ -24,3 +24,10 @@ export const activarPasswordAction = createAction({
     redirect('/')
   },
 })
+
+export const logoutAction = createAction({
+  handler: async ({ supabase }) => {
+    await authService.signOut(supabase)
+    redirect('/')
+  },
+})

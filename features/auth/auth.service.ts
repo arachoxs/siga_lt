@@ -96,4 +96,8 @@ export const authService = {
       )
     }
   },
+
+  async signOut(supabase: AppSupabaseClient) {
+    await supabase.auth.signOut()
+  },
 }
