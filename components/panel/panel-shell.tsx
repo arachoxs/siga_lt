@@ -28,6 +28,7 @@ export interface PanelNavItem {
   label: string
   href: string
   icon: React.ComponentType
+  exact?: boolean
 }
 
 export interface PanelUserInfo {
@@ -72,13 +73,9 @@ export function PanelShell({ navItems, user, children }: PanelShellProps) {
               <SidebarMenu>
                 {navItems.map((item) => {
                   const Icon = item.icon
-                  const isActive =
-                    item.href === "/panel"
-                      ? pathname === "/panel" ||
-                        pathname === "/panel-admin" ||
-                        pathname === "/panel-educador" ||
-                        pathname === "/panel-estudiante"
-                      : pathname.startsWith(item.href)
+                  const isActive = item.exact
+                    ? pathname === item.href
+                    : pathname.startsWith(item.href)
 
                   return (
                     <SidebarMenuItem key={item.href}>

@@ -21,7 +21,7 @@ interface AdminPanelShellProps {
 }
 
 const ADMIN_BASE_NAV: readonly PanelNavItem[] = [
-  { label: "Inicio", href: "/panel", icon: House },
+  { label: "Inicio", href: "/panel", icon: House, exact: true },
   { label: "Programas", href: "/panel/programas", icon: GraduationCap },
 ]
 

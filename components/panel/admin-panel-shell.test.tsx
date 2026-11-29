@@ -41,4 +41,22 @@ describe('AdminPanelShell', () => {
     expect(screen.getByRole('link', { name: /programas/i })).toHaveAttribute('href', '/panel/programas')
     expect(screen.getByText('Contenido')).toBeInTheDocument()
   })
+
+  it('oculta Personal y Auditoría y muestra enlaces administrativos para rol ADMINISTRATIVO', () => {
+    stubMatchMedia()
+
+    render(
+      <AdminPanelShell
+        role="ADMINISTRATIVO"
+        user={{ nombre: 'Laura Martínez', email: 'admin@siga.edu.co' }}
+      >
+        <div>Contenido Admin</div>
+      </AdminPanelShell>
+    )
+
+    expect(screen.getByRole('link', { name: /inicio/i })).toHaveAttribute('href', '/panel')
+    expect(screen.getByRole('link', { name: /programas/i })).toHaveAttribute('href', '/panel/programas')
+    expect(screen.queryByRole('link', { name: /personal/i })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /auditoría/i })).not.toBeInTheDocument()
+  })
 })
