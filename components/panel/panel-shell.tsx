@@ -1,11 +1,9 @@
 "use client"
 
 import type * as React from "react"
-import { useTransition } from "react"
 import { usePathname } from "next/navigation"
-import { SignOut } from "@phosphor-icons/react"
+import { LogoutButton } from "@/components/auth/logout-button"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
 import { Separator } from "@/components/ui/separator"
 import {
   Sidebar,
@@ -22,7 +20,6 @@ import {
   SidebarSeparator,
   SidebarTrigger,
 } from "@/components/ui/sidebar"
-import { logoutAction } from "@/features/auth/auth.actions"
 
 export interface PanelNavItem {
   label: string
@@ -45,13 +42,6 @@ interface PanelShellProps {
 
 export function PanelShell({ navItems, user, children }: PanelShellProps) {
   const pathname = usePathname() ?? ""
-  const [isPending, startTransition] = useTransition()
-
-  function handleLogout() {
-    startTransition(async () => {
-      await logoutAction()
-    })
-  }
 
   return (
     <SidebarProvider>
@@ -111,16 +101,7 @@ export function PanelShell({ navItems, user, children }: PanelShellProps) {
               </span>
             </div>
 
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full justify-start"
-              isDisabled={isPending}
-              onPress={handleLogout}
-            >
-              <SignOut data-icon="inline-start" />
-              {isPending ? "Saliendo..." : "Cerrar sesión"}
-            </Button>
+            <LogoutButton className="w-full justify-start" />
           </div>
         </SidebarFooter>
       </Sidebar>
