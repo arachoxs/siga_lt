@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { setupActionTest, expectRedirect } from '@/test/action-harness'
-import { loginAction, activarPasswordAction, logoutAction } from './auth.actions'
+import {
+  loginAction,
+  activarPasswordAction,
+  logoutAction,
+  getSessionProfileAction,
+} from './auth.actions'
 
 function toFormData(entries: Record<string, string>) {
   const formData = new FormData()
@@ -216,5 +221,48 @@ describe('logoutAction', () => {
 
     const { data } = await fake.client.auth.getUser()
     expect(data.user).toBeNull()
+  })
+})
+
+describe('getSessionProfileAction', () => {
+  it('retorna nombre completo, correo y rol válido del usuario autenticado', async () => {
+    setupActionTest({
+      session: { id: 'doc-1' },
+      authUsers: [
+        {
+          id: 'doc-1',
+          email: 'carlos@siga.edu.co',
+          rol: 'EDUCADOR',
+          user_metadata: { nombre: 'Carlos', apellidos: 'Gómez' },
+        },
+      ],
+    })
+
+    const res = await getSessionProfileAction()
+
+    expect(res).toEqual({
+      success: true,
+      data: {
+        nombre: 'Carlos Gómez',
+        email: 'carlos@siga.edu.co',
+        rol: 'EDUCADOR',
+      },
+    })
+  })
+
+  it('retorna perfil seguro por defecto si no hay sesión activa o faltan metadatos', async () => {
+    setupActionTest({ session: null })
+    expect(await getSessionProfileAction()).toEqual({
+      success: true,
+      data: { nombre: 'Usuario', email: '', rol: null },
+    })
+
+    setupActionTest({
+      session: { id: 'usr-sin-nombre', email: 'sin-nombre@siga.edu.co', rol: 'ROL_RARITO' },
+    })
+    expect(await getSessionProfileAction()).toEqual({
+      success: true,
+      data: { nombre: 'sin-nombre@siga.edu.co', email: 'sin-nombre@siga.edu.co', rol: null },
+    })
   })
 })

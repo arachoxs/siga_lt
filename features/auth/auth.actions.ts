@@ -31,3 +31,9 @@ export const logoutAction = createAction({
     redirect('/')
   },
 })
+
+export const getSessionProfileAction = createAction({
+  handler: async ({ supabase }) => {
+    return await authService.getSessionProfile(supabase)
+  },
+})
