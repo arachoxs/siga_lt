@@ -21,7 +21,8 @@ Contexto de negocio, roles y alcance: [docs/contexto_de_sistema_siga_lt.md](docs
 - **`<modulo>.schemas.ts`:** Schemas Zod y tipos `z.infer` (isomórfico).
 - **`<modulo>.routes.ts`:** Políticas locales (`RoutePolicy`) del módulo.
 - **`<modulo>.service.ts`:** Lógica de negocio pura. Recibe `AppSupabaseClient` (`lib/supabase/types.ts`). **Prohibido** importar APIs de Next.js (`cookies`, `FormData`, `redirect`). Lanza `DomainError`.
-- **`<modulo>.actions.ts`:** Capa `'use server'`. Usa `createAction` / `createAdminAction`, delega al servicio y ejecuta `redirect(...)`.
+  - **Regla de Retorno en Mutaciones:** En toda operación de creación o actualización (`insert` / `update`), es **obligatorio** encadenar `.select().single()` y retornar la entidad persistida completa (aprovechando `RETURNING *` de PostgreSQL). **Prohibido** retornar objetos artificiales como `{ success: true }`, ya que descartan los datos generados por la BD y producen respuestas redundantes tipo `{ success: true, data: { success: true } }` en las acciones.
+- **`<modulo>.actions.ts`:** Capa `'use server'`. Usa `createAction` / `createAdminAction`, delega al servicio retornando la entidad en `data` (o ejecutando `redirect(...)` si aplica el patrón Post-Redirect-Get).
 
 ## 4. Control de Acceso, Proxy y Clientes Supabase
 

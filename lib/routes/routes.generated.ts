@@ -7,6 +7,7 @@ import { routes as routes1 } from '@/features/auditoria/auditoria.routes'
 import { routes as routes2 } from '@/features/auth/auth.routes'
 import { routes as routes3 } from '@/features/panel.routes'
 import { routes as routes4 } from '@/features/personal/personal.routes'
+import { routes as routes5 } from '@/features/programas/programas.routes'
 
 export const ROUTE_POLICIES: Record<string, RoutePolicy> = {
   ...routes0,
@@ -14,4 +15,5 @@ export const ROUTE_POLICIES: Record<string, RoutePolicy> = {
   ...routes2,
   ...routes3,
   ...routes4,
+  ...routes5,
 }

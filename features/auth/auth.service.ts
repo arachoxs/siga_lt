@@ -81,7 +81,8 @@ export const authService = {
     if (errorUpdate) {
       throw new DomainError(
         'Error al establecer la contraseña. Por favor intente nuevamente.',
-        'PASSWORD_UPDATE_FAILED'
+        'PASSWORD_UPDATE_FAILED',
+        { cause: errorUpdate }
       )
     }
 
@@ -90,7 +91,8 @@ export const authService = {
     if (errorRpc) {
       throw new DomainError(
         'Error al actualizar el estado de la cuenta. Por favor intente nuevamente.',
-        'METADATA_UPDATE_FAILED'
+        'METADATA_UPDATE_FAILED',
+        { cause: errorRpc }
       )
     }
   },

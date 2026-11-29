@@ -144,7 +144,7 @@ describe('createFakeSupabase', () => {
       .single()
 
     expect(inserted.error).toBeNull()
-    expect(inserted.data).toEqual({ nombre: 'Música', descripcion: 'Formación musical' })
+    expect(inserted.data).toEqual({ id_programa: 1, nombre: 'Música', descripcion: 'Formación musical' })
 
     await fake.client
       .from('asistencia')

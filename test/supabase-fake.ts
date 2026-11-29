@@ -41,7 +41,19 @@ export interface FakeSupabaseOptions {
   seed?: DatabaseSeed
   authUsers?: FakeAuthUserSeed[]
   sessionUserId?: string | null
-  rpcs?: Partial<Record<keyof Functions & string, (args?: unknown) => unknown>>
+  rpcs?: Partial<Record<(keyof Functions & string) | (string & {}), (args?: unknown) => unknown>>
+}
+
+// Mapeo explícito de columnas autoincrementales (BIGINT GENERATED ALWAYS AS IDENTITY)
+const IDENTITY_COLUMNS: Record<string, string> = {
+  programa_academico: 'id_programa',
+  direccion: 'id_direccion',
+  indicador: 'id_indicador',
+  grupo: 'id_grupo',
+  matricula: 'id_matricula',
+  clase: 'id_clase',
+  nota: 'id_nota',
+  registro_auditoria: 'id_auditoria',
 }
 
 type FakeError = { message: string }
@@ -157,7 +169,14 @@ export function createFakeSupabase(options: FakeSupabaseOptions = {}) {
       const target = getTable(tableName)
 
       if (action === 'insert') {
-        const inserted = insertPayload.map((item) => ({ ...item }))
+        const pkField = IDENTITY_COLUMNS[tableName]
+        const inserted = insertPayload.map((item, idx) => {
+          const row: Record<string, unknown> = { ...item }
+          if (pkField && !(pkField in row)) {
+            row[pkField] = target.length + idx + 1
+          }
+          return row
+        })
         target.push(...inserted)
         return selectCols ? formatResult(inserted, inserted.length) : { data: inserted, error: null }
       }

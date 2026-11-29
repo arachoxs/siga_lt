@@ -61,9 +61,7 @@ export const personalService = {
       // Si no es duplicado, es una falla técnica del servidor (SMTP, tokens, red)
       // Al lanzar un Error estándar (no DomainError), createAction lo oculta bajo:
       // "Ocurrió un error inesperado en el servidor. Por favor intente más tarde."
-      throw new Error(
-        `Auth invite error: ${errorAuth?.message || "Unknown error"}`,
-      );
+      throw new Error('Auth invite error', { cause: errorAuth });
     }
 
     // 3. Blindaje de seguridad: Asignar rol, estado activo y flag de primer ingreso en app_metadata
@@ -83,34 +81,40 @@ export const personalService = {
         throw new DomainError(
           "Error al asignar el rol del colaborador.",
           "ROLE_ASSIGNMENT_FAILED",
+          { cause: errorAppMeta },
         );
       }
 
       // 4. Insertar el perfil del colaborador en public.usuario (relación 1:1 con auth.users)
-      const { error: errorInsert } = await supabase.from("usuario").insert({
-        id_usuario: authData.user.id,
-        tipo_documento: input.tipo_documento,
-        numero_documento: input.numero_documento,
-        nombre: input.nombre,
-        apellidos: input.apellidos,
-        fecha_nacimiento: input.fecha_nacimiento,
-        genero: input.genero,
-        pais_origen: input.pais_origen,
-        ciudad_origen: input.ciudad_origen ?? null,
-      });
+      const { data: usuarioCreado, error: errorInsert } = await supabase
+        .from("usuario")
+        .insert({
+          id_usuario: authData.user.id,
+          tipo_documento: input.tipo_documento,
+          numero_documento: input.numero_documento,
+          nombre: input.nombre,
+          apellidos: input.apellidos,
+          fecha_nacimiento: input.fecha_nacimiento,
+          genero: input.genero,
+          pais_origen: input.pais_origen,
+          ciudad_origen: input.ciudad_origen ?? null,
+        })
+        .select()
+        .single();
 
-      if (errorInsert) {
+      if (errorInsert || !usuarioCreado) {
         throw new DomainError(
           "Error al registrar el perfil del colaborador en la base de datos.",
           "PROFILE_CREATION_FAILED",
+          { cause: errorInsert },
         );
       }
+
+      return usuarioCreado;
     } catch (error) {
       await supabase.auth.admin.deleteUser(authData.user.id).catch(() => {});
       throw error;
     }
-
-    return { success: true };
   },
 
   async desactivarPersonal(
@@ -167,30 +171,31 @@ export const personalService = {
   ): Promise<PaginatedPersonalResult> {
     const pagina = input.pagina ?? 1;
     const limite = input.limite ?? 10;
-    const from = (pagina - 1) * limite;
-    const to = from + limite - 1;
+    const offset = (pagina - 1) * limite;
 
-    const { data, count, error } = await supabase
-      .from("vista_personal")
-      .select("*", { count: "exact" })
-      .range(from, to);
+    const { data, error } = await supabase.rpc("obtener_personal", {
+      p_limite: limite,
+      p_offset: offset,
+    });
 
     if (error) {
       throw new DomainError(
         "Error al consultar el personal interno.",
-        "LIST_PERSONAL_FAILED"
+        "LIST_PERSONAL_FAILED",
+        { cause: error },
       );
     }
 
-    const total = count ?? 0;
-    const totalPaginas = Math.ceil(total / limite);
+    const resultado = data?.[0];
+    const items = (resultado?.items ?? []) as unknown as PersonalColaborador[];
+    const total = resultado?.total_count ?? 0;
 
     return {
-      items: (data ?? []) as PersonalColaborador[],
+      items,
       total,
       pagina,
       limite,
-      totalPaginas,
+      totalPaginas: Math.ceil(total / limite),
     };
   },
 };

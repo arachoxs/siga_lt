@@ -51,8 +51,13 @@ export function createBaseAction<TSchema extends z.ZodTypeAny | undefined, TOutp
     } catch (error: unknown) {
       // Relanzar errores de redirección de Next.js (no son fallos)
       if (isRedirectError(error)) throw error
-      // Exponer mensajes controlados de negocio
-      if (error instanceof DomainError) return { success: false, error: error.message }
+      // Exponer mensajes controlados de negocio (loguear si transporta causa técnica)
+      if (error instanceof DomainError) {
+        if (error.cause) {
+          console.error(`[Action Error][${error.code ?? 'DOMAIN_ERROR'}]:`, error)
+        }
+        return { success: false, error: error.message }
+      }
       // Ocultar excepciones técnicas no controladas al cliente pero registrarlas en observabilidad
       console.error('[Action Error]:', error)
       return { success: false, error: 'Ocurrió un error inesperado en el servidor. Por favor intente más tarde.' }

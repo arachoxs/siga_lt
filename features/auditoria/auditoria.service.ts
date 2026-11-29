@@ -25,7 +25,8 @@ export const auditoriaService = {
     if (error) {
       throw new DomainError(
         'Error al consultar el historial de auditoría.',
-        'LIST_AUDITORIA_FAILED'
+        'LIST_AUDITORIA_FAILED',
+        { cause: error }
       )
     }
 
