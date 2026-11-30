@@ -30,7 +30,7 @@ describe('PanelShell', () => {
 
     render(
       <PanelShell
-        navItems={[{ label: 'Inicio', href: '/panel', icon: House }]}
+        navItems={[{ label: 'Panel principal', href: '/panel', icon: House }]}
         user={{
           nombre: 'Sofía Martínez',
           email: 'sofia@siga.edu.co',
@@ -41,9 +41,11 @@ describe('PanelShell', () => {
       </PanelShell>
     )
 
+    expect(screen.getByRole('link', { name: /siga-lt/i })).toHaveAttribute('href', '/')
     expect(screen.getByText('Sofía Martínez')).toBeInTheDocument()
     expect(screen.getByText('sofia@siga.edu.co')).toBeInTheDocument()
     expect(screen.getAllByText('Estudiante').length).toBeGreaterThanOrEqual(1)
+    expect(screen.queryByRole('link', { name: /volver/i })).not.toBeInTheDocument()
 
     const botonCerrarSesion = screen.getByRole('button', { name: /cerrar sesión/i })
     expect(botonCerrarSesion).toBeInTheDocument()
@@ -53,5 +55,25 @@ describe('PanelShell', () => {
     await waitFor(() => {
       expect(logoutAction).toHaveBeenCalledTimes(1)
     })
+  })
+
+  it('muestra el botón Volver hacia /panel cuando se navega dentro de un submenú', () => {
+    stubMatchMedia()
+
+    render(
+      <PanelShell
+        currentPath="/panel/personal"
+        navItems={[{ label: 'Panel principal', href: '/panel', icon: House }]}
+        user={{
+          nombre: 'Super Administrador',
+          email: 'superadmin@siga.edu.co',
+          roleLabel: 'Superadministrador',
+        }}
+      >
+        <div>Submenú</div>
+      </PanelShell>
+    )
+
+    expect(screen.getByRole('link', { name: /volver/i })).toHaveAttribute('href', '/panel')
   })
 })

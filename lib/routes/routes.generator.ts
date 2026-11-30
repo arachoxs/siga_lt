@@ -71,7 +71,14 @@ export function generateRouteManifest(
   const outputPath = path.join(targetDir, 'routes.generated.ts')
 
   fs.mkdirSync(targetDir, { recursive: true })
-  fs.writeFileSync(outputPath, content, 'utf-8')
+  if (fs.existsSync(outputPath) && fs.readFileSync(outputPath, 'utf-8') === content) {
+    console.log(`[routes.generator] ${outputPath} actualizado (${files.length} archivos de rutas).`)
+    return
+  }
+
+  const tempPath = path.join(targetDir, `.routes.generated.${process.pid}.tmp`)
+  fs.writeFileSync(tempPath, content, 'utf-8')
+  fs.renameSync(tempPath, outputPath)
   console.log(`[routes.generator] Generado ${outputPath} con ${files.length} archivos de rutas.`)
 }
 

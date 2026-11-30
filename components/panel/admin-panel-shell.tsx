@@ -2,10 +2,14 @@
 
 import type * as React from "react"
 import {
+  ChartBar,
   ClockCounterClockwise,
   GraduationCap,
   House,
+  ShieldCheck,
+  Student,
   Users,
+  UsersThree,
 } from "@phosphor-icons/react"
 import { PanelShell, type PanelNavItem } from "./panel-shell"
 
@@ -21,8 +25,12 @@ interface AdminPanelShellProps {
 }
 
 const ADMIN_BASE_NAV: readonly PanelNavItem[] = [
-  { label: "Inicio", href: "/panel", icon: House, exact: true },
+  { label: "Panel principal", href: "/panel", icon: House, exact: true },
   { label: "Programas", href: "/panel/programas", icon: GraduationCap },
+  { label: "Grupos", href: "/panel/grupos", icon: UsersThree },
+  { label: "Estudiantes", href: "/panel/estudiantes", icon: Student },
+  { label: "Analítica", href: "/panel/dashboards", icon: ChartBar },
+  { label: "Seguridad", href: "/panel/seguridad", icon: ShieldCheck },
 ]
 
 const SUPERADMIN_EXTRA_NAV: readonly PanelNavItem[] = [
@@ -42,7 +50,7 @@ export function AdminPanelShell({
 }: AdminPanelShellProps) {
   const navItems: readonly PanelNavItem[] =
     role === "SUPERADMINISTRADOR"
-      ? [ADMIN_BASE_NAV[0], ...SUPERADMIN_EXTRA_NAV, ADMIN_BASE_NAV[1]]
+      ? [ADMIN_BASE_NAV[0], ...SUPERADMIN_EXTRA_NAV, ...ADMIN_BASE_NAV.slice(1)]
       : ADMIN_BASE_NAV
 
   return (

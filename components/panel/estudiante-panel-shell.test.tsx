@@ -34,7 +34,11 @@ describe('EstudiantePanelShell', () => {
       </EstudiantePanelShell>
     )
 
-    expect(screen.getByRole('link', { name: /inicio/i })).toHaveAttribute('href', '/panel')
+    expect(screen.getByRole('link', { name: /panel principal/i })).toHaveAttribute('href', '/panel')
+    expect(screen.getByRole('link', { name: /mi matrícula/i })).toHaveAttribute('href', '/panel/mi-matricula')
+    expect(screen.getByRole('link', { name: /mi avance/i })).toHaveAttribute('href', '/panel/mi-avance')
+    expect(screen.getByRole('link', { name: /mi perfil/i })).toHaveAttribute('href', '/panel/mi-perfil')
+    expect(screen.getByRole('link', { name: /seguridad/i })).toHaveAttribute('href', '/panel/seguridad')
     expect(screen.queryByRole('link', { name: /personal/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /auditoría/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /programas/i })).not.toBeInTheDocument()

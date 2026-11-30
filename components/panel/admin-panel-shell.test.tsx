@@ -35,10 +35,14 @@ describe('AdminPanelShell', () => {
       </AdminPanelShell>
     )
 
-    expect(screen.getByRole('link', { name: /inicio/i })).toHaveAttribute('href', '/panel')
+    expect(screen.getByRole('link', { name: /panel principal/i })).toHaveAttribute('href', '/panel')
     expect(screen.getByRole('link', { name: /personal/i })).toHaveAttribute('href', '/panel/personal')
     expect(screen.getByRole('link', { name: /auditoría/i })).toHaveAttribute('href', '/panel/auditoria')
     expect(screen.getByRole('link', { name: /programas/i })).toHaveAttribute('href', '/panel/programas')
+    expect(screen.getByRole('link', { name: /grupos/i })).toHaveAttribute('href', '/panel/grupos')
+    expect(screen.getByRole('link', { name: /estudiantes/i })).toHaveAttribute('href', '/panel/estudiantes')
+    expect(screen.getByRole('link', { name: /analítica/i })).toHaveAttribute('href', '/panel/dashboards')
+    expect(screen.getByRole('link', { name: /seguridad/i })).toHaveAttribute('href', '/panel/seguridad')
     expect(screen.getByText('Contenido')).toBeInTheDocument()
   })
 
@@ -54,8 +58,12 @@ describe('AdminPanelShell', () => {
       </AdminPanelShell>
     )
 
-    expect(screen.getByRole('link', { name: /inicio/i })).toHaveAttribute('href', '/panel')
+    expect(screen.getByRole('link', { name: /panel principal/i })).toHaveAttribute('href', '/panel')
     expect(screen.getByRole('link', { name: /programas/i })).toHaveAttribute('href', '/panel/programas')
+    expect(screen.getByRole('link', { name: /grupos/i })).toHaveAttribute('href', '/panel/grupos')
+    expect(screen.getByRole('link', { name: /estudiantes/i })).toHaveAttribute('href', '/panel/estudiantes')
+    expect(screen.getByRole('link', { name: /analítica/i })).toHaveAttribute('href', '/panel/dashboards')
+    expect(screen.getByRole('link', { name: /seguridad/i })).toHaveAttribute('href', '/panel/seguridad')
     expect(screen.queryByRole('link', { name: /personal/i })).not.toBeInTheDocument()
     expect(screen.queryByRole('link', { name: /auditoría/i })).not.toBeInTheDocument()
   })
