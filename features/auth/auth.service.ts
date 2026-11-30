@@ -1,7 +1,14 @@
 import type { AppSupabaseClient } from '@/lib/supabase/types'
 import { DomainError } from '@/lib/errors'
 import { LoginInput, type AuthCallbackInput } from './auth.schemas'
+import { esRolUsuario, type RolUsuario } from '@/features/access/access.schemas'
 import { accessService } from '@/features/access/access.service'
+
+export interface SessionUserProfile {
+  nombre: string
+  email: string
+  rol: RolUsuario | null
+}
 
 export const authService = {
   async signInWithPassword(supabase: AppSupabaseClient, credentials: LoginInput) {
@@ -94,6 +101,43 @@ export const authService = {
         'METADATA_UPDATE_FAILED',
         { cause: errorRpc }
       )
+    }
+  },
+
+  async signOut(supabase: AppSupabaseClient) {
+    const { error } = await supabase.auth.signOut()
+
+    if (error) {
+      throw new DomainError(
+        'Error al cerrar la sesión. Por favor intente nuevamente.',
+        'SIGN_OUT_FAILED',
+        { cause: error }
+      )
+    }
+  },
+
+  async getSessionProfile(supabase: AppSupabaseClient): Promise<SessionUserProfile> {
+    const {
+      data: { user },
+      error,
+    } = await supabase.auth.getUser()
+
+    if (error || !user) {
+      return { nombre: 'Usuario', email: '', rol: null }
+    }
+
+    const meta = (user.user_metadata ?? {}) as Record<string, unknown>
+    const nombre = typeof meta.nombre === 'string' ? meta.nombre.trim() : ''
+    const apellidos = typeof meta.apellidos === 'string' ? meta.apellidos.trim() : ''
+    const nombreCompleto = [nombre, apellidos].filter(Boolean).join(' ')
+
+    const rawRol = user.app_metadata?.rol
+    const rol = esRolUsuario(rawRol) ? rawRol : null
+
+    return {
+      nombre: nombreCompleto || user.email || 'Usuario',
+      email: user.email ?? '',
+      rol,
     }
   },
 }

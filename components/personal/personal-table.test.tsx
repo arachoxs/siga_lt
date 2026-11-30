@@ -95,4 +95,15 @@ describe('PersonalTable', () => {
 
     expect(screen.getByText(/no hay personal registrado/i)).toBeInTheDocument()
   })
+
+  it('permite reactivar a un colaborador inactivo tras confirmar en el diálogo', () => {
+    render(<PersonalTable initialData={mockData} />)
+
+    fireEvent.click(screen.getByRole('button', { name: /reactivar/i }))
+    expect(screen.getByText(/confirmar reactivación/i)).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: /reactivar colaborador/i }))
+    expect(screen.queryByText('Inactivo')).not.toBeInTheDocument()
+    expect(screen.getAllByText('Activo')).toHaveLength(2)
+  })
 })

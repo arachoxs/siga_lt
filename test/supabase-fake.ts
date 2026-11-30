@@ -25,6 +25,7 @@ export interface FakeAuthUserSeed {
   activo?: boolean
   primer_ingreso?: boolean
   app_metadata?: Record<string, unknown>
+  user_metadata?: Record<string, unknown>
 }
 
 interface StoredAuthUser {
@@ -103,7 +104,7 @@ export function createFakeSupabase(options: FakeSupabaseOptions = {}) {
       primer_ingreso: u.primer_ingreso ?? false,
       ...u.app_metadata,
     },
-    user_metadata: {},
+    user_metadata: { ...u.user_metadata },
   }))
 
   let currentSessionUserId: string | null = options.sessionUserId ?? null
@@ -324,6 +325,8 @@ export function createFakeSupabase(options: FakeSupabaseOptions = {}) {
         return { data: { user: toUser(found) }, error: null }
       },
       signOut: async () => {
+        const err = consumeFailure('auth.signOut')
+        if (err) return { error: err }
         currentSessionUserId = null
         return { error: null }
       },

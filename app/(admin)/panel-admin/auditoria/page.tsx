@@ -1,4 +1,4 @@
-import { AuditoriaTable } from "@/components/auditoria/auditoria-table";
+import { AuditoriaWorkspace } from "@/components/auditoria/auditoria-workspace";
 import { listAuditoriaAction } from "@/features/auditoria/auditoria.actions";
 
 export default async function AuditoriaAdminPage() {
@@ -15,7 +15,7 @@ export default async function AuditoriaAdminPage() {
         </div>
       </div>
 
-      <AuditoriaTable initialData={initialData} />
+      <AuditoriaWorkspace initialData={initialData} />
     </div>
   );
 }

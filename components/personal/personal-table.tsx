@@ -23,8 +23,9 @@ import {
   PaginatedPersonalResult,
   PersonalColaborador,
 } from "@/features/personal/personal.schemas";
-import { Users, UserMinus } from "@phosphor-icons/react";
+import { Users, UserMinus, UserPlus } from "@phosphor-icons/react";
 import { DesactivarPersonalDialog } from "./desactivar-personal-dialog";
+import { ReactivarPersonalDialog } from "./reactivar-personal-dialog";
 
 interface PersonalTableProps {
   initialData?: PaginatedPersonalResult;
@@ -46,12 +47,23 @@ export function PersonalTable({ initialData }: PersonalTableProps) {
 
   const [colaboradorADesactivar, setColaboradorADesactivar] =
     useState<PersonalColaborador | null>(null);
+  const [colaboradorAReactivar, setColaboradorAReactivar] =
+    useState<PersonalColaborador | null>(null);
 
   const handleColaboradorDesactivado = (idUsuario: string) => {
     setData((prev) => ({
       ...prev,
       items: prev.items.map((item) =>
         item.id_usuario === idUsuario ? { ...item, activo: false } : item,
+      ),
+    }));
+  };
+
+  const handleColaboradorReactivado = (idUsuario: string) => {
+    setData((prev) => ({
+      ...prev,
+      items: prev.items.map((item) =>
+        item.id_usuario === idUsuario ? { ...item, activo: true } : item,
       ),
     }));
   };
@@ -179,17 +191,30 @@ export function PersonalTable({ initialData }: PersonalTableProps) {
                         </Badge>
                       </TableCell>
                       <TableCell className="pr-6 text-right">
-                        <Button
-                          variant="outline"
-                          size="xs"
-                          isDisabled={!colaborador.activo}
-                          className="text-destructive border-destructive/20 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30"
-                          onClick={() =>
-                            setColaboradorADesactivar(colaborador)
-                          }>
-                          <UserMinus data-icon="inline-start" />
-                          Desactivar
-                        </Button>
+                        <div className="flex justify-end gap-2">
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            isDisabled={!colaborador.activo}
+                            className="text-destructive border-destructive/20 hover:bg-destructive/10 hover:text-destructive hover:border-destructive/30"
+                            onClick={() =>
+                              setColaboradorADesactivar(colaborador)
+                            }>
+                            <UserMinus data-icon="inline-start" />
+                            Desactivar
+                          </Button>
+                          {!colaborador.activo ? (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="xs"
+                              onPress={() => setColaboradorAReactivar(colaborador)}
+                            >
+                              <UserPlus data-icon="inline-start" />
+                              Reactivar
+                            </Button>
+                          ) : null}
+                        </div>
                       </TableCell>
                     </TableRow>
                   );
@@ -214,6 +239,13 @@ export function PersonalTable({ initialData }: PersonalTableProps) {
         isOpen={colaboradorADesactivar !== null}
         onClose={() => setColaboradorADesactivar(null)}
         onSuccess={handleColaboradorDesactivado}
+      />
+
+      <ReactivarPersonalDialog
+        colaborador={colaboradorAReactivar}
+        isOpen={colaboradorAReactivar !== null}
+        onClose={() => setColaboradorAReactivar(null)}
+        onSuccess={handleColaboradorReactivado}
       />
     </>
   );

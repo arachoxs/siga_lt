@@ -1,6 +1,11 @@
 import { describe, it, expect } from 'vitest'
 import { setupActionTest, expectRedirect } from '@/test/action-harness'
-import { loginAction, activarPasswordAction } from './auth.actions'
+import {
+  loginAction,
+  activarPasswordAction,
+  logoutAction,
+  getSessionProfileAction,
+} from './auth.actions'
 
 function toFormData(entries: Record<string, string>) {
   const formData = new FormData()
@@ -169,6 +174,95 @@ describe('activarPasswordAction', () => {
     expect(res).toEqual({
       success: false,
       error: expect.stringMatching(/estado de la cuenta/i),
+    })
+  })
+})
+
+describe('logoutAction', () => {
+  it('cierra la sesión activa y redirige a /', async () => {
+    const fake = setupActionTest({
+      session: { id: 'usr-1', email: 'user@siga.edu.co', rol: 'ESTUDIANTE' },
+    })
+
+    await expectRedirect(logoutAction(), '/')
+
+    const { data } = await fake.client.auth.getUser()
+    expect(data.user).toBeNull()
+  })
+
+  it('retorna error y conserva la sesión si falla Supabase al cerrar sesión', async () => {
+    const fake = setupActionTest({
+      session: { id: 'usr-1', email: 'user@siga.edu.co', rol: 'ESTUDIANTE' },
+    })
+    fake.failOnce('auth.signOut', { message: 'Network error signing out' })
+
+    const res = await logoutAction()
+
+    expect(res).toEqual({
+      success: false,
+      error: expect.stringMatching(/cerrar.*sesión/i),
+    })
+    const { data } = await fake.client.auth.getUser()
+    expect(data.user?.id).toBe('usr-1')
+  })
+
+  it('cierra sesión de forma idempotente cuando no existe sesión activa y redirige a /', async () => {
+    setupActionTest({ session: null })
+
+    await expectRedirect(logoutAction(), '/')
+  })
+
+  it('acepta invocación con FormData desde formulario HTML y redirige a /', async () => {
+    const fake = setupActionTest({
+      session: { id: 'usr-2', email: 'admin@siga.edu.co', rol: 'ADMINISTRATIVO' },
+    })
+
+    await expectRedirect(logoutAction(new FormData()), '/')
+
+    const { data } = await fake.client.auth.getUser()
+    expect(data.user).toBeNull()
+  })
+})
+
+describe('getSessionProfileAction', () => {
+  it('retorna nombre completo, correo y rol válido del usuario autenticado', async () => {
+    setupActionTest({
+      session: { id: 'doc-1' },
+      authUsers: [
+        {
+          id: 'doc-1',
+          email: 'carlos@siga.edu.co',
+          rol: 'EDUCADOR',
+          user_metadata: { nombre: 'Carlos', apellidos: 'Gómez' },
+        },
+      ],
+    })
+
+    const res = await getSessionProfileAction()
+
+    expect(res).toEqual({
+      success: true,
+      data: {
+        nombre: 'Carlos Gómez',
+        email: 'carlos@siga.edu.co',
+        rol: 'EDUCADOR',
+      },
+    })
+  })
+
+  it('retorna perfil seguro por defecto si no hay sesión activa o faltan metadatos', async () => {
+    setupActionTest({ session: null })
+    expect(await getSessionProfileAction()).toEqual({
+      success: true,
+      data: { nombre: 'Usuario', email: '', rol: null },
+    })
+
+    setupActionTest({
+      session: { id: 'usr-sin-nombre', email: 'sin-nombre@siga.edu.co', rol: 'ROL_RARITO' },
+    })
+    expect(await getSessionProfileAction()).toEqual({
+      success: true,
+      data: { nombre: 'sin-nombre@siga.edu.co', email: 'sin-nombre@siga.edu.co', rol: null },
     })
   })
 })
